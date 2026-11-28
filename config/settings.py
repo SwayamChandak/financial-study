@@ -40,8 +40,14 @@ class Settings(BaseSettings):
 
     # Qdrant vector store
     qdrant_url: str = Field(default="http://localhost:6333")
-    qdrant_collection: str = Field(default="zerodha-varsity")
-    rag_top_k: int = Field(default=5)
+    qdrant_collection: str = Field(default="zerodha-varsity-v2")
+    rag_sparse_collection: str = Field(default="zerodha-varsity-v2-sparse")
+    rag_top_k: int = Field(default=5, ge=1)
+    rag_candidate_k: int = Field(default=20, ge=1, le=100)
+    rag_grade_chunks: bool = Field(default=True)
+    rag_hybrid: bool = Field(default=True)
+    rag_rerank: bool = Field(default=False)
+    rag_query_condensation_enabled: bool = Field(default=True)
 
     # Ingestion
     chunk_size: int = Field(default=600)

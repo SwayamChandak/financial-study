@@ -10,7 +10,7 @@ Pipeline (study):
 
 Pipeline (chat):
   START → guardrail_node
-       → (flagged → END | clean → rag_lookup_node)
+       → (flagged → END | clean → condense_query_node → rag_lookup_node)
        → (evidence_missing → END | has_evidence → validate_response_node)
        → (valid → END | retry → rag_lookup_node | max_retries → END)
 
@@ -24,6 +24,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from graph.chat_nodes import (
+    condense_query_node,
     guardrail_node,
     rag_lookup_node,
     validate_response_node,
@@ -124,6 +125,7 @@ def build_chat_graph() -> CompiledStateGraph[StudyState, None, StudyState, Study
     builder = StateGraph(StudyState)
 
     builder.add_node("guardrail_node", guardrail_node)
+    builder.add_node("condense_query_node", condense_query_node)
     builder.add_node("rag_lookup_node", rag_lookup_node)
     builder.add_node("validate_response_node", validate_response_node)
 
@@ -131,8 +133,9 @@ def build_chat_graph() -> CompiledStateGraph[StudyState, None, StudyState, Study
     builder.add_conditional_edges(
         "guardrail_node",
         _decide_after_guardrail,
-        {"flagged": END, "clean": "rag_lookup_node"},
+        {"flagged": END, "clean": "condense_query_node"},
     )
+    builder.add_edge("condense_query_node", "rag_lookup_node")
     builder.add_conditional_edges(
         "rag_lookup_node",
         _decide_after_rag_lookup,

@@ -57,3 +57,4 @@ def test_chunk_documents_removes_preamble_and_comments() -> None:
         range(len(chunks))
     )
     assert chunks[0].metadata["chapter_title"] == "Chapter One"
+    assert chunks[0].page_content.startswith("Chapter: Chapter One")

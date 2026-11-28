@@ -25,6 +25,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from config.settings import settings
 from graph.state import StudyState
+from graph.structured import BinaryDecision, binary_fallback, invoke_structured
 from ingestion.store import fetch_all_chunks, mark_chunks_seen
 from llm.credentials import resolve_selection
 from llm.factory import get_chat_model
@@ -215,22 +216,20 @@ def validate_summary_node(state: StudyState) -> StudyState:
         resolve_selection(state.get("llm_session_id")), role="study",
     )
 
-    check = llm.invoke([
-        SystemMessage(
-            content=(
-                "You are a strict quality inspector for financial education content. "
-                "Answer only with a single word: 'PASS' or 'FAIL'. "
-                "Does the following summary meet ALL of these criteria?\n"
-                "1. It is descriptive, in-depth, and covers key concepts thoroughly.\n"
-                "2. It reads like educational material, not just bullet points.\n"
-                "3. It demonstrates understanding of the topic, not just surface-level facts.\n"
-                "Answer PASS if 2 out of 3 criteria are met."
-            )
-        ),
-        HumanMessage(content=summary),
-    ])
-
-    quality_ok = "PASS" in check.text.strip().upper()
+    quality_ok = invoke_structured(
+        llm,
+        [
+            SystemMessage(
+                content=(
+                    "Return a structured decision with decision=true only when the "
+                    "summary meets the stated quality criteria."
+                )
+            ),
+            HumanMessage(content=summary),
+        ],
+        BinaryDecision,
+        binary_fallback,
+    ).decision
 
     if quality_ok and min_chars <= actual_chars <= max_chars:
         print(

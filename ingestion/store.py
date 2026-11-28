@@ -8,7 +8,12 @@ Distance   : Cosine (matches L2-normalized all-MiniLM-L12-v2 embeddings)
 
 from __future__ import annotations
 
+import re
+from collections import Counter
+from functools import lru_cache
+from hashlib import blake2b
 from typing import Any
+from uuid import NAMESPACE_URL, uuid5
 
 from langchain_core.documents import Document
 from langchain_qdrant import QdrantVectorStore
@@ -18,14 +23,22 @@ from qdrant_client.models import (
     FieldCondition,
     Filter,
     MatchValue,
+    Modifier,
+    PointStruct,
+    SparseVector,
+    SparseVectorParams,
     VectorParams,
 )
+from sentence_transformers import CrossEncoder
 
 from config.settings import settings
 from ingestion.embedder import get_embedder
 
 # Output dimension of sentence-transformers/all-MiniLM-L12-v2.
 _EMBEDDING_DIM = 384
+_SPARSE_VECTOR_NAME = "text"
+_BM25_K1 = 1.2
+_RRF_K = 60
 
 
 def _get_client() -> QdrantClient:
@@ -52,6 +65,46 @@ def get_vector_store() -> QdrantVectorStore:
     )
 
 
+def _ensure_sparse_collection(client: QdrantClient) -> None:
+    if not client.collection_exists(settings.rag_sparse_collection):
+        client.create_collection(
+            collection_name=settings.rag_sparse_collection,
+            vectors_config={},
+            sparse_vectors_config={
+                _SPARSE_VECTOR_NAME: SparseVectorParams(modifier=Modifier.IDF)
+            },
+        )
+
+
+def _sparse_vector(text: str, *, is_query: bool = False) -> SparseVector | None:
+    frequencies = Counter(_TOKEN_RE.findall(text.lower()))
+    if not frequencies:
+        return None
+
+    indices: list[int] = []
+    values: list[float] = []
+    for token, frequency in sorted(frequencies.items()):
+        digest = blake2b(token.encode("utf-8"), digest_size=4).digest()
+        indices.append(int.from_bytes(digest, byteorder="big"))
+        values.append(
+            1.0
+            if is_query
+            else frequency * (_BM25_K1 + 1.0) / (frequency + _BM25_K1)
+        )
+    return SparseVector(indices=indices, values=values)
+
+
+def _chunk_id(chunk: Document) -> str:
+    identity_parts = [
+        str(chunk.metadata.get(key, ""))
+        for key in ("source_path", "chunk_index", "page_number")
+    ]
+    identity = "|".join(identity_parts)
+    if not any(identity_parts):
+        identity = chunk.page_content
+    return str(uuid5(NAMESPACE_URL, identity))
+
+
 def upsert_chunks(chunks: list[Document]) -> None:
     """
     Embed *chunks* with all-MiniLM-L12-v2 and upsert them into Qdrant.
@@ -59,7 +112,28 @@ def upsert_chunks(chunks: list[Document]) -> None:
     All source metadata (module_number, chapter_number, source_path) is
     stored alongside each vector and is available for filtered retrieval.
     """
-    get_vector_store().add_documents(chunks)
+    if not chunks:
+        return
+
+    point_ids = [_chunk_id(chunk) for chunk in chunks]
+    get_vector_store().add_documents(chunks, ids=point_ids)
+
+    client = _get_client()
+    _ensure_sparse_collection(client)
+    sparse_points = [
+        PointStruct(
+            id=point_id,
+            vector={_SPARSE_VECTOR_NAME: sparse_vector},
+            payload={"page_content": chunk.page_content, "metadata": chunk.metadata},
+        )
+        for point_id, chunk in zip(point_ids, chunks, strict=True)
+        if (sparse_vector := _sparse_vector(chunk.page_content)) is not None
+    ]
+    if sparse_points:
+        client.upsert(
+            collection_name=settings.rag_sparse_collection,
+            points=sparse_points,
+        )
 
 
 def fetch_all_chunks(
@@ -86,7 +160,9 @@ def fetch_all_chunks(
     scroll_filter = Filter(
         must=[
             FieldCondition(key="metadata.module_no", match=MatchValue(value=module_no)),
-            FieldCondition(key="metadata.chapter_no", match=MatchValue(value=chapter_no)),
+            FieldCondition(
+                key="metadata.chapter_no", match=MatchValue(value=chapter_no)
+            ),
         ]
     )
 
@@ -119,34 +195,89 @@ def fetch_all_chunks(
     return documents, point_ids
 
 
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+
+def _document_key(document: Document) -> str:
+    metadata = document.metadata
+    if "source_path" in metadata and "chunk_index" in metadata:
+        return f"{metadata['source_path']}|{metadata['chunk_index']}"
+    return document.page_content
+
+
 def search_seen_chunks(query: str, top_k: int = 5) -> list[Document]:
-    """
-    Search Qdrant for chunks whose metadata has ``seen`` set to ``True``.
+    """Return seen chunks ranked by dense retrieval and optional BM25 RRF."""
+    if top_k <= 0:
+        return []
 
-    Uses semantic similarity search against the vector store, filtering on
-    ``metadata.seen == True`` so that only already-studied content is returned.
-
-    Args:
-      query:  Natural-language question from the user.
-      top_k:  Maximum number of chunks to return (default 5).
-
-    Returns:
-      A list of Document objects whose content is most similar to *query*.
-    """
     store = get_vector_store()
-    filter_condition = Filter(
-        must=[
-            FieldCondition(
-                key="metadata.seen",
-                match=MatchValue(value=True),
-            )
-        ]
+    seen_filter = Filter(
+        must=[FieldCondition(key="metadata.seen", match=MatchValue(value=True))]
     )
-    return store.similarity_search(
+    candidate_count = max(top_k, settings.rag_candidate_k)
+    dense_results = store.similarity_search_with_score(
         query=query,
-        k=top_k,
-        filter=filter_condition,
+        k=candidate_count,
+        filter=seen_filter,
     )
+    dense_documents = [document for document, _ in dense_results]
+    if not settings.rag_hybrid:
+        return dense_documents[:top_k]
+
+    sparse_query = _sparse_vector(query, is_query=True)
+    if sparse_query is None:
+        return dense_documents[:top_k]
+
+    client = _get_client()
+    _ensure_sparse_collection(client)
+    sparse_response = client.query_points(
+        collection_name=settings.rag_sparse_collection,
+        query=sparse_query,
+        using=_SPARSE_VECTOR_NAME,
+        query_filter=seen_filter,
+        limit=candidate_count,
+        with_payload=True,
+    )
+    sparse_documents = [
+        Document(
+            page_content=(point.payload or {}).get("page_content", ""),
+            metadata=(point.payload or {}).get("metadata", {}),
+        )
+        for point in sparse_response.points
+    ]
+
+    scores: dict[str, float] = {}
+    documents_by_key: dict[str, Document] = {}
+    for ranked_documents in (dense_documents, sparse_documents):
+        for rank, document in enumerate(ranked_documents, start=1):
+            key = _document_key(document)
+            scores[key] = scores.get(key, 0.0) + 1.0 / (_RRF_K + rank)
+            documents_by_key[key] = document
+
+    ranked = sorted(scores, key=lambda key: scores[key], reverse=True)
+    results = [documents_by_key[key] for key in ranked[:top_k]]
+    return _rerank_candidates(query, results) if settings.rag_rerank else results
+
+
+@lru_cache(maxsize=1)
+def _get_cross_encoder() -> CrossEncoder:
+    return CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+
+
+def _rerank_candidates(query: str, documents: list[Document]) -> list[Document]:
+    """Rerank fused candidates with a cross-encoder when explicitly enabled."""
+    if not documents:
+        return documents
+    model = _get_cross_encoder()
+    scores = model.predict(  # pyright: ignore[reportUnknownMemberType]
+        [(query, document.page_content) for document in documents]
+    )
+    return [
+        document
+        for _, document in sorted(
+            zip(scores, documents, strict=True), key=lambda item: item[0], reverse=True
+        )
+    ]
 
 
 def mark_chunks_seen(
@@ -165,10 +296,18 @@ def mark_chunks_seen(
       chunks:    Documents in the same order as *point_ids*.
     """
     client = _get_client()
-    for point_id, chunk in zip(point_ids, chunks):
+    for point_id, chunk in zip(point_ids, chunks, strict=False):
         updated_metadata = {**chunk.metadata, "seen": True}
         client.set_payload(
             collection_name=settings.qdrant_collection,
             payload={"metadata": updated_metadata},
             points=[point_id],
         )
+    if client.collection_exists(settings.rag_sparse_collection):
+        for point_id, chunk in zip(point_ids, chunks, strict=False):
+            updated_metadata = {**chunk.metadata, "seen": True}
+            client.set_payload(
+                collection_name=settings.rag_sparse_collection,
+                payload={"metadata": updated_metadata},
+                points=[point_id],
+            )

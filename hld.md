@@ -72,16 +72,18 @@ flowchart TD
 
     E --> K1[guardrail_node]
     K1 -->|flagged| END
-    K1 -->|clean| K2[rag_lookup_node]
-    K2 -->|evidence_missing| END
-    K2 -->|has_evidence| K3[validate_response_node]
-    K3 -->|valid| END
-    K3 -->|retry| K2
-    K3 -->|max_retries| END
+    K1 -->|clean| K2[condense_query_node]
+    K2 --> K3[rag_lookup_node]
+    K3 -->|evidence_missing| END
+    K3 -->|has_evidence| K4[validate_response_node]
+    K4 -->|valid| END
+    K4 -->|retry| K3
+    K4 -->|max_retries| END
 
-    K2 --> Q
+    K3 --> Q
     K2 --> M
     K3 --> M
+    K4 --> M
 ```
 
 ## Ingestion Flow
@@ -92,7 +94,7 @@ The ingestion pipeline runs as a fixed sequence in `ingestion/pipeline.py`:
 2. **Chunk** with `ingestion/chunker.py` — strip preamble before chapter heading, truncate at the `Comments` section, split with `RecursiveCharacterTextSplitter`.
 3. **Write** a markdown version per PDF to `data/md/` for inspection.
 4. **Embed** via `ingestion/embedder.py` (sentence-transformers/all-MiniLM-L12-v2, 384d, L2-normalized).
-5. **Upsert** into Qdrant via `ingestion/store.py` with full metadata payload including `seen: False`.
+5. **Upsert** dense vectors and BM25 sparse vectors into versioned Qdrant collections with full metadata including `seen: False`.
 
 ## Graph State
 
@@ -107,6 +109,7 @@ The shared graph state is defined in `graph/state.py` as `StudyState` (a `TypedD
 
 ### Chat fields
 - `user_input` — the user's question.
+- `standalone_query` — follow-up-condensed question used by topic checks and retrieval.
 - `messages` — LangChain message objects (conversation history).
 - `guardrail_flagged`, `chatbot_response` — guardrail output.
 - `rag_search_query`, `rag_retry_count`, `validation_passed`, `evidence_found` — RAG + validation loop.
@@ -146,15 +149,19 @@ Assembled in `graph/graph_builder.py:build_chat_graph()`.
 - Check user input for abusive words, sexual content, and prompt injection patterns.
 - Sets `guardrail_flagged` — edge routes to END if flagged.
 
-### Node 2: rag_lookup_node (`graph/chat_nodes.py`)
-- Classify query as financial or not (LLM-based).
-- Search Qdrant for chunks with `seen == True`.
-- Hard evidence gate: LLM checks if context directly answers the question.
-- If passed, generate answer with LLM, append source citations, persist to message history.
+### Node 2: condense_query_node (`graph/chat_nodes.py`)
+- Use conversation memory to rewrite follow-up questions as standalone queries.
+- Pass the original query through without an LLM call when memory is empty.
 
-### Node 3: validate_response_node (`graph/chat_nodes.py`)
+### Node 3: rag_lookup_node (`graph/chat_nodes.py`)
+- Classify the standalone query with a structured topic decision.
+- Search seen-only dense and BM25 sparse indexes, fused by reciprocal-rank fusion.
+- Grade candidate chunks together in one structured call; answer from relevant chunks only.
+- Cite the module, chapter, and page of the chunks used.
+
+### Node 4: validate_response_node (`graph/chat_nodes.py`)
 - LLM-based quality check on the answer.
-- On failure with retries remaining, generate an improved search query and route back to `rag_lookup_node`.
+- On failure with retries remaining, retry retrieval with the standalone query.
 - On max retries, append a disclaimer note.
 
 ## Quiz Service (`quiz/quiz_service.py`)

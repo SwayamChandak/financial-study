@@ -5,11 +5,14 @@ Node 1  guardrail_node         checks user input for abusive/sexual language
                                and prompt injection attempts. If flagged, sets
                                a response and marks the guardrail flag.
 
-Node 2  rag_lookup_node        verifies the query is about financial/stock
+Node 2  condense_query_node    converts follow-ups into standalone questions
+                               when conversation memory is available.
+
+Node 3  rag_lookup_node        verifies the query is about financial/stock
                                markets, searches seen-only Qdrant chunks,
                                and answers with an LLM.
 
-Node 3  validate_response_node checks if the RAG answer is descriptive and
+Node 4  validate_response_node checks if the RAG answer is descriptive and
                                in-depth. If not (and retries remain), it
                                updates the search query for a better RAG
                                retrieval.
@@ -23,6 +26,14 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from config.settings import settings
 from graph.state import StudyState
+from graph.structured import (
+    BinaryDecision,
+    CondensedQuery,
+    RelevantChunks,
+    binary_fallback,
+    invoke_structured,
+    relevant_chunks_fallback,
+)
 from ingestion.store import search_seen_chunks
 from llm.credentials import resolve_selection
 from llm.factory import get_chat_model
@@ -101,6 +112,33 @@ def guardrail_node(state: StudyState) -> StudyState:
     }
 
 
+def condense_query_node(state: StudyState) -> StudyState:
+    """Resolve follow-up references before topic classification and retrieval."""
+    user_input = state.get("user_input", "").strip()
+    memory_context = state.get("memory_context", "").strip()
+    if not memory_context or not settings.rag_query_condensation_enabled:
+        return {**state, "standalone_query": user_input}
+
+    llm = get_chat_model(resolve_selection(state.get("llm_session_id")))
+    condensed = invoke_structured(
+        llm,
+        [
+            SystemMessage(content=(
+                "Rewrite the latest user question as a standalone question using "
+                "conversation history only when needed. Preserve the user's intent."
+            )),
+            HumanMessage(content=(
+                f"Conversation history:\n{memory_context}\n\n"
+                f"Latest question: {user_input}"
+            )),
+        ],
+        CondensedQuery,
+        lambda _token: CondensedQuery(query=user_input),
+    )
+    standalone_query = condensed.query.strip() or user_input
+    return {**state, "standalone_query": standalone_query}
+
+
 def rag_lookup_node(state: StudyState) -> StudyState:
     """
     Answer the user's question using seen-only Qdrant content.
@@ -120,26 +158,29 @@ def rag_lookup_node(state: StudyState) -> StudyState:
     ``state["messages"]`` so the conversation history stays intact.
     """
     user_input = state.get("user_input", "").strip()
+    standalone_query = state.get("standalone_query", user_input).strip() or user_input
 
     if not user_input:
         return {**state, "chatbot_response": "Please provide a question.", "evidence_found": False}
 
     llm = get_chat_model(resolve_selection(state.get("llm_session_id")))
+    memory_context = state.get("memory_context", "")
 
     # ── Step 1: classify topic ──────────────────────────────────────────
-    classification = llm.invoke([
-        SystemMessage(
-            content=(
-                "You are a strict classifier. Answer only with a single word: "
-                "'YES' or 'NO'. Is the following query related to financial "
-                "stock markets, investing, trading, or any topic that could "
-                "be found in educational financial content?"
-            )
-        ),
-        HumanMessage(content=user_input),
-    ])
+    classification = invoke_structured(
+        llm,
+        [
+            SystemMessage(content=(
+                "Is this query related to financial stock markets, investing, trading, "
+                "or educational financial content? Return YES or NO."
+            )),
+            HumanMessage(content=standalone_query),
+        ],
+        BinaryDecision,
+        binary_fallback,
+    )
 
-    if "NO" in classification.text.strip().upper():
+    if not classification.decision:
         print("[RAG] Query rejected — not a financial topic.")
         return {
             **state,
@@ -148,8 +189,8 @@ def rag_lookup_node(state: StudyState) -> StudyState:
         }
 
     # ── Step 2: search seen-only chunks ─────────────────────────────────
-    search_query = state.get("rag_search_query") or user_input
-    results = search_seen_chunks(search_query, top_k=settings.rag_top_k)
+    search_query = state.get("rag_search_query") or standalone_query
+    results = search_seen_chunks(search_query, top_k=settings.rag_candidate_k)
 
     if not results:
         print("[RAG] No seen chunks found for the query.")
@@ -159,41 +200,63 @@ def rag_lookup_node(state: StudyState) -> StudyState:
             "evidence_found": False,
         }
 
-    # ── Step 3: hard evidence gate ──────────────────────────────────────
-    context = "\n\n".join(
-        doc.page_content for doc in results
+    # ── Step 3: grade all chunks in one structured call ─────────────────
+    chunked_context = "\n\n".join(
+        f"[{index}] {doc.page_content}" for index, doc in enumerate(results)
     )
+    if settings.rag_grade_chunks:
+        relevance = invoke_structured(
+            llm,
+            [
+                SystemMessage(content=(
+                    "Return the zero-based indices of every context chunk containing "
+                    "direct evidence for the question. Return an empty list when none "
+                    "are relevant."
+                )),
+                HumanMessage(content=(
+                    f"Context:\n{chunked_context}\n\nQuestion: {standalone_query}"
+                )),
+            ],
+            RelevantChunks,
+            relevant_chunks_fallback,
+        )
+        relevant_indices = sorted(
+            {
+                index
+                for index in relevance.relevant_indices
+                if 0 <= index < len(results)
+            }
+        )[: settings.rag_top_k]
+    else:
+        relevant_indices = list(range(min(len(results), settings.rag_top_k)))
+    relevant_results = [results[i] for i in relevant_indices]
+    context = "\n\n".join(doc.page_content for doc in relevant_results)
 
-    evidence_check = llm.invoke([
-        SystemMessage(
-            content=(
-                "You are a strict evidence detector. Answer only with a single word: "
-                "'YES' or 'NO'. Does the provided context contain specific facts, data, "
-                "or information that directly answers the user's question? Answer NO if "
-                "the context only tangentially relates or contains no direct evidence."
-            )
-        ),
-        HumanMessage(content=f"Context:\n{context}\n\nQuestion: {user_input}"),
-    ])
-
-    if "NO" in evidence_check.text.strip().upper():
+    if not relevant_results:
         print("[RAG] Evidence gate — no direct evidence in retrieved chunks.")
         return {
             **state,
             "chatbot_response": "can't find answer, sorry bro",
             "evidence_found": False,
+            "rag_relevant_indices": [],
+            "rag_citations": [],
         }
 
     # ── Step 4: extract source info from retrieved chunks ──────────────
-    sources: set[tuple[int, int]] = set()
-    for doc in results:
-        mod = doc.metadata.get("module_no")
-        ch = doc.metadata.get("chapter_no")
-        if mod is not None and ch is not None:
-            sources.add((int(mod), int(ch)))
+    sources: set[str] = set()
+    for doc in relevant_results:
+        metadata = doc.metadata
+        page = metadata.get("page_number")
+        mod = metadata.get("module_no")
+        ch = metadata.get("chapter_no")
+        if mod is not None and ch is not None and page is not None:
+            sources.add(
+                f"Module {int(mod)}, Chapter {int(ch)}, Page {int(page)}"
+            )
+        elif mod is not None and ch is not None:
+            sources.add(f"Module {int(mod)}, Chapter {int(ch)}")
 
     # ── Step 5: build system prompt with optional memory context ──────
-    memory_context = state.get("memory_context", "")
     system_parts = [
         ("You are a helpful financial assistant. Answer the user's "
         "question based on the provided context. If the context "
@@ -205,16 +268,14 @@ def rag_lookup_node(state: StudyState) -> StudyState:
 
     response = llm.invoke([
         SystemMessage(content="\n".join(system_parts)),
-        HumanMessage(content=f"Context:\n{context}\n\nQuestion: {user_input}"),
+        HumanMessage(content=f"Context:\n{context}\n\nQuestion: {standalone_query}"),
     ])
 
     answer = response.text.strip()
 
     # ── Step 6: append source citation ──────────────────────────────────
     if sources:
-        source_text = ", ".join(
-            sorted(f"Module {m}, Chapter {c}" for m, c in sources)
-        )
+        source_text = ", ".join(sorted(sources))
         answer += f"\n\n— *Source: {source_text}*"
 
     # ── Step 6: persist conversation history ────────────────────────────
@@ -230,6 +291,8 @@ def rag_lookup_node(state: StudyState) -> StudyState:
         "chatbot_response": answer,
         "rag_search_query": "",
         "evidence_found": True,
+        "rag_relevant_indices": relevant_indices,
+        "rag_citations": sorted(sources),
     }
 
 
@@ -245,27 +308,26 @@ def validate_response_node(state: StudyState) -> StudyState:
     will route to END with whatever we have).
     """
     answer = state.get("chatbot_response", "")
-    user_input = state.get("user_input", "")
+    user_input = state.get(
+        "standalone_query", state.get("user_input", "")
+    )
     retry_count = state.get("rag_retry_count", 0)
 
     llm = get_chat_model(resolve_selection(state.get("llm_session_id")))
 
     # ── check if answer is descriptive enough ──────────────────────────
-    check = llm.invoke([
-        SystemMessage(
-            content=(
-                "You are a strict quality inspector. Answer only with a single word: "
-                "'PASS' or 'FAIL'. Does the following answer provide a descriptive, "
-                "in-depth response to the user's question? A FAIL answer is one that "
-                "is vague, too short, lacks detail, or says it can't find the answer. "
-                "A PASS answer is substantive, well-explained, and demonstrates "
-                "understanding of the topic."
-            )
-        ),
-        HumanMessage(content=f"Question: {user_input}\n\nAnswer: {answer}"),
-    ])
-
-    passed = "PASS" in check.text.strip().upper()
+    passed = invoke_structured(
+        llm,
+        [
+            SystemMessage(content=(
+                "Return decision=true only when the answer is substantive, "
+                "descriptive, and in-depth for the user's question."
+            )),
+            HumanMessage(content=f"Question: {user_input}\n\nAnswer: {answer}"),
+        ],
+        BinaryDecision,
+        binary_fallback,
+    ).decision
 
     if passed:
         return {
@@ -287,25 +349,10 @@ def validate_response_node(state: StudyState) -> StudyState:
             "validation_passed": False,
         }
 
-    # ── generate a better search query ─────────────────────────────────
+    # ── preserve the bounded retry route without another LLM call ───────
     new_retry_count = retry_count + 1
     print(f"[Validate] Answer not descriptive enough — retry {new_retry_count}/3 …")
-
-    improved_query = llm.invoke([
-        SystemMessage(
-            content=(
-                "You are a search query rewriter. The user asked a question but the "
-                "retrieved content did not produce a sufficiently detailed answer. "
-                "Rewrite the user's question into a more specific, detailed search "
-                "query that will retrieve deeper, more comprehensive information "
-                "from a financial knowledge base. Output ONLY the rewritten query, "
-                "no explanation."
-            )
-        ),
-        HumanMessage(content=user_input),
-    ])
-
-    new_query = improved_query.text.strip()
+    new_query = user_input
 
     return {
         **state,

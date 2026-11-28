@@ -31,6 +31,10 @@ class StudyState(TypedDict):
     rag_search_query: str
     evidence_found: bool
     memory_context: str
+    standalone_query: NotRequired[str]
+    # RAG diagnostics retained for citation and focused evaluation.
+    rag_relevant_indices: NotRequired[list[int]]
+    rag_citations: NotRequired[list[str]]
 
     # Study summary validation
     summary_retry_count: int

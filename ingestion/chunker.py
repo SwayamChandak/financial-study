@@ -148,6 +148,9 @@ def chunk_documents(
     for _src, chunk_iter in groupby(raw_chunks, key=lambda d: d.metadata.get("source_path", "")):
         for idx, chunk in enumerate(chunk_iter):
             chunk.metadata["chunk_index"] = idx
+            chapter_title = chunk.metadata.get("chapter_title", "")
+            if chapter_title:
+                chunk.page_content = f"Chapter: {chapter_title}\n\n{chunk.page_content}"
             chunk.metadata["text_length"] = len(chunk.page_content)
             final_chunks.append(chunk)
 

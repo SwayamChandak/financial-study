@@ -384,7 +384,7 @@ def test_two_chat_sessions_use_their_own_models(
         model = FakeListChatModel(
             responses=["PASS"]
             if len(seen) % 2 == 0
-            else ["YES", "YES", "A bond is debt."],
+            else ["YES", '{"relevant_indices": [0]}', "A bond is debt."],
         )
         instances.append(model)
         return model

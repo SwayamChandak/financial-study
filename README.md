@@ -26,12 +26,14 @@ flowchart TD
 	subgraph chat["Chat graph"]
 		chat_start([<p>__start__</p>]):::first
 		guardrail_node(guardrail_node)
+		condense_query_node(condense_query_node)
 		rag_lookup_node(rag_lookup_node)
 		validate_response_node(validate_response_node)
 		chat_end([<p>__end__</p>]):::last
 		chat_start --> guardrail_node;
 		guardrail_node -. &nbsp;flagged&nbsp; .-> chat_end;
-		guardrail_node -. &nbsp;clean&nbsp; .-> rag_lookup_node;
+		guardrail_node -. &nbsp;clean&nbsp; .-> condense_query_node;
+		condense_query_node --> rag_lookup_node;
 		rag_lookup_node -. &nbsp;evidence_missing&nbsp; .-> chat_end;
 		rag_lookup_node -. &nbsp;has_evidence&nbsp; .-> validate_response_node;
 		validate_response_node -. &nbsp;max_retries&nbsp; .-> chat_end;
@@ -71,7 +73,9 @@ Copy-Item .env.example .env
 
 Edit `.env` to provide `GOOGLE_API_KEY` and any service URLs that differ from your
 local defaults. Start Qdrant and Redis before invoking workflows that use them;
-start Ollama only if choosing a local Ollama model.
+start Ollama only if choosing a local Ollama model. To connect host-side commands
+to the Compose services, use `REDIS_URL=redis://localhost:6381` and
+`QDRANT_URL=http://localhost:6343` in `.env`.
 
 To build the web UI before serving it:
 
@@ -87,6 +91,11 @@ Pop-Location
 The example environment uses `google_genai:gemini-2.5-flash` for chat and study.
 The Python settings retain Ollama defaults when no model environment variables
 are set. Google credentials are required only for Gemini; LangSmith is optional.
+RAG uses dense and BM25 sparse retrieval fused with reciprocal-rank fusion, then
+grades candidate chunks in one structured call. Follow-up query condensation is
+enabled when conversation memory is available. The optional cross-encoder
+reranker is disabled by default. Ingestion uses versioned dense and sparse
+collections so the previous collection remains available during verification.
 
 | Variable | Required | Purpose | Example placeholder |
 |---|---|---|---|
@@ -99,11 +108,18 @@ are set. Google credentials are required only for Gemini; LangSmith is optional.
 | `EMBEDDING_MODEL_NAME` | No | Embedding model | `<HuggingFace model>` |
 | `EMBEDDING_NORMALIZE` | No | Normalize embeddings | `<true or false>` |
 | `QDRANT_URL` | For graph/ingestion | Vector database URL | `<Qdrant URL>` |
-| `QDRANT_COLLECTION` | No | Vector collection | `<collection name>` |
-| `RAG_TOP_K` | No | Retrieved chunks per search | `<integer>` |
+| `QDRANT_COLLECTION` | No | Dense collection (new default: `zerodha-varsity-v2`) | `<collection name>` |
+| `RAG_SPARSE_COLLECTION` | No | Sparse BM25 collection (new default: `zerodha-varsity-v2-sparse`) | `<collection name>` |
+| `RAG_TOP_K` | No | Maximum relevant chunks used in the answer | `<integer>` |
+| `RAG_CANDIDATE_K` | No | Candidate chunks fetched and graded before final top-k (default `20`) | `<integer>` |
+| `RAG_GRADE_CHUNKS` | No | Grade candidate chunks in one structured call (default `true`) | `<true or false>` |
+| `RAG_HYBRID` | No | Fuse dense and sparse retrieval with RRF (default `true`) | `<true or false>` |
+| `RAG_RERANK` | No | Enable cross-encoder reranking after fusion (default `false`) | `<true or false>` |
+| `RAG_QUERY_CONDENSATION_ENABLED` | No | Condense follow-up questions before retrieval (default `true`) | `<true or false>` |
 | `CHUNK_SIZE` | No | Ingestion chunk size | `<integer>` |
 | `CHUNK_OVERLAP` | No | Ingestion overlap | `<integer>` |
-| `REDIS_URL` | For Redis-backed features | Progress, memory, and quiz cache | `redis://<host>:6379` |
+| `REDIS_URL` | For Redis-backed features | Progress, memory, and quiz cache | `redis://localhost:6381` |
+| `REDIS_HOST_PORT` | No | Compose Redis host port (default `6381`) | `6381` |
 | `DATABASE_URL` | Alembic only | PostgreSQL connection string | `postgresql+asyncpg://<user>:<password>@<host>:5432/<database>` |
 | `LANGSMITH_TRACING` | No | Tracing toggle | `<true or false>` |
 | `LANGSMITH_API_KEY` | LangSmith only | Tracing credential | `<LangSmith API key>` |
@@ -233,7 +249,8 @@ Regenerate the diagram after graph edits with `uv run python -m scripts.generate
 Quick start, from the repository root in PowerShell:
 
 ```powershell
-Copy-Item .env.example .env   # then set GOOGLE_API_KEY and LLM_KEY_ENCRYPTION_KEY
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+# Set GOOGLE_API_KEY and LLM_KEY_ENCRYPTION_KEY in .env before starting.
 docker compose up --build -d --wait --wait-timeout 180
 docker compose exec app python main.py ingest --source-dir data
 ```
@@ -280,11 +297,17 @@ The `data` folder is bind-mounted into the container, so the 18 PDFs in
 embeds every chunk and writes it to Qdrant. Markdown copies of the chunks are
 written to `data/md/`.
 
-Ingestion does not deduplicate. Running it again adds duplicate vectors to
-Qdrant. To re-ingest from scratch, delete the collection first:
+Ingestion deterministically upserts the dense and sparse point IDs, so rerunning
+the same PDFs replaces those points rather than duplicating them. The v2
+collections are separate from the previous collection; keep the old collection
+until the new indexes and studied-chapter retrieval have been verified. Existing
+`.env` values override the defaults, so set `QDRANT_COLLECTION=zerodha-varsity-v2`
+and `RAG_SPARSE_COLLECTION=zerodha-varsity-v2-sparse` before this re-ingestion.
+To rebuild only the configured v2 indexes from scratch, delete both collections:
 
 ```powershell
 docker compose exec app python -c "from qdrant_client import QdrantClient; from config.settings import settings; QdrantClient(url=settings.qdrant_url).delete_collection(settings.qdrant_collection)"
+docker compose exec app python -c "from qdrant_client import QdrantClient; from config.settings import settings; QdrantClient(url=settings.qdrant_url).delete_collection(settings.rag_sparse_collection)"
 docker compose exec app python main.py ingest --source-dir data
 ```
 
@@ -299,8 +322,11 @@ execution is used.
 
 Compose overrides Redis/Qdrant URLs with container hostnames. Existing `.env`
 model choices still win over Compose defaults: replace any `ollama:...` values
-when using internet providers. Only the web port is published, bound to loopback;
-Redis and Qdrant are not exposed to the host. The app health check probes the
+when using internet providers. The web app, Redis, and Qdrant are published on
+loopback ports 8010, 6381, and 6343/6344, respectively. If 6381 is in use, set
+`REDIS_HOST_PORT` in `.env` to another free port and use the same port in
+`REDIS_URL` for host-side commands. Compose's app always connects to Redis on
+the internal port 6379. The app health check probes the
 web route, Redis and Qdrant, not provider credentials or the presence of ingested
 material. Provider access must be verified with **Test connection**.
 
