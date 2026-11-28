@@ -106,21 +106,34 @@ def chunk_documents(
         chunk_index  (int) — 0-based position within its chapter
         text_length  (int) — character count of the chunk text
     """
-    # Sort by (source_path, page_number) so pages arrive in reading order.
+    # Sort by (source_path, chapter_no, page_number) so pages arrive in reading order.
     sorted_docs = sorted(
         documents,
         key=lambda d: (
             d.metadata.get("source_path", ""),
+            d.metadata.get("chapter_no", 0),
             d.metadata.get("page_number", 0),
         ),
     )
 
+    def _chapter_key(d: Document) -> tuple[str, int]:
+        return (d.metadata.get("source_path", ""), d.metadata.get("chapter_no", 0))
+
+    # Reading books: pages before the first CHAPTER heading are front matter.
+    sorted_docs = [
+        d
+        for d in sorted_docs
+        if not (d.metadata.get("is_reading_book") and not d.metadata.get("chapter_no"))
+    ]
+
     filtered: list[Document] = []
-    for _src, page_iter in groupby(sorted_docs, key=lambda d: d.metadata.get("source_path", "")):
+    for _key, page_iter in groupby(sorted_docs, key=_chapter_key):
         pages = list(page_iter)
 
-        # Step 1 — discard preamble before "{chapterNo}. {ChapterName}"
-        pages = _strip_preamble(pages)
+        # Step 1 — discard preamble before "{chapterNo}. {ChapterName}".
+        # Reading books already start each chapter at its CHAPTER heading.
+        if not pages[0].metadata.get("is_reading_book", False):
+            pages = _strip_preamble(pages)
 
         # Step 2 — truncate at the "Comments" heading
         comments_encountered = False
@@ -142,10 +155,15 @@ def chunk_documents(
     )
     raw_chunks = splitter.split_documents(filtered)
 
-    # Group by chapter (source_path) to assign per-chapter chunk_index.
-    raw_chunks.sort(key=lambda d: d.metadata.get("source_path", ""))
+    # Group by chapter to assign per-chapter chunk_index.
+    raw_chunks.sort(
+        key=lambda d: (
+            d.metadata.get("source_path", ""),
+            d.metadata.get("chapter_no", 0),
+        )
+    )
     final_chunks: list[Document] = []
-    for _src, chunk_iter in groupby(raw_chunks, key=lambda d: d.metadata.get("source_path", "")):
+    for _key, chunk_iter in groupby(raw_chunks, key=_chapter_key):
         for idx, chunk in enumerate(chunk_iter):
             chunk.metadata["chunk_index"] = idx
             chapter_title = chunk.metadata.get("chapter_title", "")

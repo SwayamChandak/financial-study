@@ -37,6 +37,13 @@ _MODULE_RE = re.compile(r"Module\s+(\d+)\.\s+(.+?)(?:\n|$)", re.IGNORECASE)
 # Fallback: chapter number from filename (e.g. "chapter_3_", "ch3_")
 _CHAPTER_NO_RE = re.compile(r"(?:chapter|ch)[_\s-]?(\d+)", re.IGNORECASE)
 
+# Module number from a reading filename, e.g. "reading-Module 1_Introduction ..."
+_FILENAME_MODULE_RE = re.compile(r"module[_\s-]*(\d+)", re.IGNORECASE)
+
+# A body chapter header on its own line, e.g. "CHAPTER 3".
+# Cross-references such as "discussed in chapter 2" do not match.
+_BODY_CHAPTER_RE = re.compile(r"(?m)^\s*CHAPTER\s+(\d+)\s*$", re.IGNORECASE)
+
 _VARSITY_BASE = "https://zerodha.com/varsity/chapter/"
 
 
@@ -92,6 +99,32 @@ def _extract_header_text(page: fitz.Page) -> str:
     return ""
 
 
+def _is_reading_pdf(pdf_path: Path) -> bool:
+    return pdf_path.stem.lower().startswith("reading")
+
+
+def _chapter_header(page: fitz.Page) -> tuple[int, str] | None:
+    """
+    Return (chapter_no, chapter_title) if *page* starts a chapter.
+
+    The header is a ``CHAPTER N`` block; the chapter name is the next block
+    below it, e.g. "CHAPTER 1" followed by "The Need to Invest".
+    """
+    blocks = sorted(
+        (b for b in page.get_text("blocks") if b[6] == 0),  # pyright: ignore[reportUnknownVariableType]
+        key=lambda b: b[1],  # pyright: ignore[reportUnknownLambdaType]
+    )
+    texts = [str(b[4]).strip() for b in blocks]  # pyright: ignore[reportUnknownVariableType,reportUnknownMemberType]
+    texts = [t for t in texts if t]
+    for index, text in enumerate(texts[:3]):
+        match = _BODY_CHAPTER_RE.search(text)
+        if match:
+            next_line = texts[index + 1] if index + 1 < len(texts) else ""
+            name = next_line.split("\n")[0].strip()
+            return int(match.group(1)), name
+    return None
+
+
 def _extract_pdf_metadata(pdf_path: Path) -> dict[str, str | int | bool]:
     """
     Open *pdf_path* with PyMuPDF and return the full base metadata dict.
@@ -113,22 +146,29 @@ def _extract_pdf_metadata(pdf_path: Path) -> dict[str, str | int | bool]:
         if len(doc) > 0:
             chapter_title = _extract_header_text(doc[0])
 
-        # Search the first 3 pages for the "Module N. Title" line
-        for i in range(min(3, len(doc))):
-            text = cast(
-                str,
-                doc[i].get_text("text"),  # pyright: ignore[reportUnknownMemberType]
-            )
-            m = _MODULE_RE.search(text)
-            if m:
-                module_no = int(m.group(1))
-                module_title = m.group(2).strip()
-                break
+        if _is_reading_pdf(pdf_path):
+            # Reading books: module from the filename; chapters are set per page.
+            fm = _FILENAME_MODULE_RE.search(pdf_path.stem)
+            if fm:
+                module_no = int(fm.group(1))
+        else:
+            # Search the first 3 pages for the "Module N. Title" line
+            for i in range(min(3, len(doc))):
+                text = cast(
+                    str,
+                    doc[i].get_text("text"),  # pyright: ignore[reportUnknownMemberType]
+                )
+                m = _MODULE_RE.search(text)
+                if m:
+                    module_no = int(m.group(1))
+                    module_title = m.group(2).strip()
+                    break
 
-    # Fallback: chapter number from filename
-    c = _CHAPTER_NO_RE.search(pdf_path.stem)
-    if c:
-        chapter_no = int(c.group(1))
+    # Fallback: chapter number from filename (chapter PDFs only)
+    if not _is_reading_pdf(pdf_path):
+        c = _CHAPTER_NO_RE.search(pdf_path.stem)
+        if c:
+            chapter_no = int(c.group(1))
 
     article_link = f"{_VARSITY_BASE}{_to_slug(chapter_title)}/" if chapter_title else ""
 
@@ -166,14 +206,33 @@ def load_documents(source_dir: str) -> list[Document]:
     for pdf_path in pdf_files:
         base_meta = _extract_pdf_metadata(pdf_path)
         pages: list[Document] = PyMuPDFLoader(str(pdf_path)).load()
-        for page in pages:
-            page.metadata.update(
-                {
-                    **base_meta,
-                    "page_number": page.metadata.get("page", 0) + 1,
-                    "ingested_at": ingested_at,
-                }
-            )
+        is_reading = _is_reading_pdf(pdf_path)
+
+        # Reading books: a CHAPTER header sets chapter number and name; both
+        # carry forward until the next header.
+        current_chapter = 0
+        current_title = ""
+        with fitz.open(str(pdf_path)) as doc:
+            for page, page_obj in zip(pages, doc, strict=False):
+                if is_reading:
+                    header = _chapter_header(page_obj)
+                    if header:
+                        current_chapter, current_title = header
+                    page_chapter = current_chapter
+                    page_title = current_title
+                else:
+                    page_chapter = int(base_meta["chapter_no"])
+                    page_title = str(base_meta["chapter_title"])
+                page.metadata.update(
+                    {
+                        **base_meta,
+                        "chapter_no": page_chapter,
+                        "chapter_title": page_title,
+                        "is_reading_book": is_reading,
+                        "page_number": page.metadata.get("page", 0) + 1,
+                        "ingested_at": ingested_at,
+                    }
+                )
         all_docs.extend(pages)
 
     return all_docs
