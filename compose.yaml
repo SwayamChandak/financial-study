@@ -1,7 +1,9 @@
 services:
-  app:
-    build: .
-    image: financial-study:local
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: financial-study-backend:local
     restart: unless-stopped
     init: true
     env_file:
@@ -10,12 +12,11 @@ services:
     environment:
       REDIS_URL: redis://redis:6379/0
       QDRANT_URL: http://qdrant:6333
+      SERVE_STATIC: "false"
       LLM_CHAT_MODEL_NAME: ${LLM_CHAT_MODEL_NAME:-google_genai:gemini-2.5-flash}
       LLM_STUDY_MODEL_NAME: ${LLM_STUDY_MODEL_NAME:-google_genai:gemini-2.5-flash}
       LLM_KEY_ENCRYPTION_KEY: ${LLM_KEY_ENCRYPTION_KEY:?Set a Fernet key in .env before starting Compose}
       LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
-    ports:
-      - "127.0.0.1:8010:8000"
     volumes:
       - ./data:/app/data
       - huggingface_cache:/home/app/.cache/huggingface
@@ -38,6 +39,18 @@ services:
       timeout: 10s
       retries: 5
       start_period: 60s
+
+  frontend:
+    build:
+      context: ./frontend/ui
+      dockerfile: Dockerfile
+    image: financial-study-frontend:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8010:80"
+    depends_on:
+      backend:
+        condition: service_healthy
 
   redis:
     image: redis:7.4-alpine

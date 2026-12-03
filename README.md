@@ -252,12 +252,14 @@ Quick start, from the repository root in PowerShell:
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 # Set GOOGLE_API_KEY and LLM_KEY_ENCRYPTION_KEY in .env before starting.
 docker compose up --build -d --wait --wait-timeout 180
-docker compose exec app python main.py ingest --source-dir data
+docker compose exec backend python main.py ingest --source-dir data
 ```
 
 Then open http://localhost:8010. The steps below explain each part.
 
-Compose starts the FastAPI app with a freshly built React UI, Redis, and Qdrant.
+Compose starts separate backend and frontend images, plus Redis and Qdrant. The backend image contains the FastAPI service; the frontend image contains the built React UI and Nginx reverse proxy.
+Compose sets `SERVE_STATIC=false` for the backend because Nginx serves the UI.
+Outside Compose, static serving defaults to enabled and requires `frontend/static`.
 Models use internet providers; no Ollama container is included. PostgreSQL is
 omitted because application workflows do not use it. The separate LangGraph
 development server is not needed for this UI.
@@ -278,6 +280,54 @@ development server is not needed for this UI.
    docker compose up --build -d --wait --wait-timeout 180
    ```
 
+#### Build images and start containers separately
+
+Image builds and container startup are intentionally separate. Configuration from
+`.env` is injected when containers start, not baked into either image. Therefore,
+changing `.env` does not require an image rebuild; recreate the affected containers
+with `docker compose up`.
+
+Build images only (does not start containers):
+
+```powershell
+# Backend image only
+ docker compose build backend
+
+# Frontend image only (React build + Nginx)
+ docker compose build frontend
+
+# Both application images
+ docker compose build backend frontend
+```
+
+Start containers using the already-built images:
+
+```powershell
+# Complete stack, without rebuilding images
+ docker compose up -d --wait --wait-timeout 180
+
+# Backend and its dependencies only
+ docker compose up -d --wait --wait-timeout 180 backend
+
+# Frontend, backend, and backend dependencies
+ docker compose up -d --wait --wait-timeout 180 frontend
+```
+
+After changing `.env`, apply the new runtime configuration without rebuilding:
+
+```powershell
+# Recreate all containers with the current .env values
+ docker compose up -d --force-recreate --wait --wait-timeout 180
+
+# Recreate only the backend after backend-related env changes
+ docker compose up -d --force-recreate --wait --wait-timeout 180 backend
+```
+
+Use `docker compose up --build -d --wait --wait-timeout 180` only when source,
+dependencies, Dockerfiles, or the frontend build changed and you want to build and
+start in one command. The frontend is served at http://localhost:8010 and proxies
+`/api` requests to the backend service internally.
+
 Open http://localhost:8010. Provider choices can also be saved through **LLM
 settings**; a saved selection overrides the environment models. The encryption
 key is required even if you only choose a provider later. Keep it stable across
@@ -289,7 +339,7 @@ Ingestion is a separate step; the app does not run it on startup. Run it once
 after the stack is healthy:
 
 ```powershell
-docker compose exec app python main.py ingest --source-dir data
+docker compose exec backend python main.py ingest --source-dir data
 ```
 
 The `data` folder is bind-mounted into the container, so the 18 PDFs in
@@ -306,9 +356,9 @@ and `RAG_SPARSE_COLLECTION=zerodha-varsity-v2-sparse` before this re-ingestion.
 To rebuild only the configured v2 indexes from scratch, delete both collections:
 
 ```powershell
-docker compose exec app python -c "from qdrant_client import QdrantClient; from config.settings import settings; QdrantClient(url=settings.qdrant_url).delete_collection(settings.qdrant_collection)"
-docker compose exec app python -c "from qdrant_client import QdrantClient; from config.settings import settings; QdrantClient(url=settings.qdrant_url).delete_collection(settings.rag_sparse_collection)"
-docker compose exec app python main.py ingest --source-dir data
+docker compose exec backend python -c "from qdrant_client import QdrantClient; from config.settings import settings; QdrantClient(url=settings.qdrant_url).delete_collection(settings.qdrant_collection)"
+docker compose exec backend python -c "from qdrant_client import QdrantClient; from config.settings import settings; QdrantClient(url=settings.qdrant_url).delete_collection(settings.rag_sparse_collection)"
+docker compose exec backend python main.py ingest --source-dir data
 ```
 
 After ingesting, use **Next Chapter** or **Restart Teaching** in the UI to mark
@@ -325,13 +375,14 @@ model choices still win over Compose defaults: replace any `ollama:...` values
 when using internet providers. The web app, Redis, and Qdrant are published on
 loopback ports 8010, 6381, and 6343/6344, respectively. If 6381 is in use, set
 `REDIS_HOST_PORT` in `.env` to another free port and use the same port in
-`REDIS_URL` for host-side commands. Compose's app always connects to Redis on
+`REDIS_URL` for host-side commands. The backend always connects to Redis on
 the internal port 6379. The app health check probes the
 web route, Redis and Qdrant, not provider credentials or the presence of ingested
 material. Provider access must be verified with **Test connection**.
 
 ```powershell
-docker compose logs -f app
+docker compose logs -f backend
+docker compose logs -f frontend
 docker compose down
 ```
 

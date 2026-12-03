@@ -3,15 +3,50 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
+from runpy import run_path
 from types import ModuleType
 
 import pytest
 from fastapi.testclient import TestClient
 
+from config.settings import settings
 from frontend import server
 from memory import memory_service
 
 client = TestClient(server.app)
+
+
+def test_api_only_starts_without_static_directory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    server_file = tmp_path / "server.py"
+    server_file.write_bytes(Path(server.__file__).read_bytes())
+    monkeypatch.setattr(settings, "serve_static", False)
+
+    app = run_path(str(server_file))["app"]
+    with TestClient(app) as api:
+        assert api.get("/api/llm/providers").status_code == 200
+        assert api.get("/").status_code == 404
+
+
+def test_static_mode_serves_ui_and_requires_directory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    server_file = tmp_path / "server.py"
+    server_file.write_bytes(Path(server.__file__).read_bytes())
+    monkeypatch.setattr(settings, "serve_static", True)
+
+    with pytest.raises(RuntimeError, match="does not exist"):
+        run_path(str(server_file))
+
+    static_dir = tmp_path / "static"
+    static_dir.mkdir()
+    (static_dir / "index.html").write_text("Local UI", encoding="utf-8")
+    app = run_path(str(server_file))["app"]
+    with TestClient(app) as web:
+        assert web.get("/").text == "Local UI"
+        assert web.get("/api/llm/providers").status_code == 200
 
 
 def empty_memory_prompt(limit: int) -> str:

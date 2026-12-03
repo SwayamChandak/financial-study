@@ -22,6 +22,9 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # Web UI
+    serve_static: bool = Field(default=True)
+
     # LLM — Chatbot
     llm_chat_model_name: str = Field(default="ollama:llama3.2")
 

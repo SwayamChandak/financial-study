@@ -95,13 +95,19 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
 
   if (!quizState) return null
 
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [])
+
   return (
     <div className="quiz-backdrop" onClick={onClose}>
-      <div className="quiz-overlay" onClick={e => e.stopPropagation()}>
+      <div className="quiz-overlay" role="dialog" aria-modal="true" aria-labelledby="quiz-title" onClick={e => e.stopPropagation()}>
         <div className="quiz-header">
-          <h2>Knowledge Quiz</h2>
+          <h2 id="quiz-title">Knowledge Quiz</h2>
           <span className="quiz-count">{quizState.total_questions} Questions</span>
-          <button className="quiz-close" onClick={onClose}>&times;</button>
+          <button className="quiz-close" onClick={onClose} aria-label="Close quiz">&times;</button>
         </div>
 
         {results && (
@@ -134,8 +140,17 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
                       if (isWrong) cls += ' wrong'
                     }
                     return (
-                      <label key={key} className={cls} onClick={() => handleSelect(q.id, key)}>
-                        <span className="q-checkbox">
+                      <label key={key} className={cls}>
+                        <input
+                          className="q-radio"
+                          type="radio"
+                          name={`question-${q.id}`}
+                          value={key}
+                          checked={isSelected}
+                          disabled={Boolean(result)}
+                          onChange={() => handleSelect(q.id, key)}
+                        />
+                        <span className="q-checkbox" aria-hidden="true">
                           {result
                             ? (isCorrect ? '✓' : isWrong ? '✗' : '')
                             : (isSelected ? '✓' : '')
@@ -351,18 +366,20 @@ function App() {
         )}
       </div>
 
-      <div id="chat-container">
+      <div id="chat-container" aria-busy={loading}>
         {messages.length === 0 && (
           <div className="empty-state">
             Ask a question or use the teaching buttons above to read chapter summaries.
           </div>
         )}
-        {messages.map((msg, i) => (
-          <Message key={i} text={msg.text} role={msg.role} />
-        ))}
-        {loading && (
-          <div className="message bot loading">Thinking...</div>
-        )}
+        <div role="log" aria-live="polite" aria-relevant="additions" className="message-log">
+          {messages.map((msg, i) => (
+            <Message key={i} text={msg.text} role={msg.role} />
+          ))}
+          {loading && (
+            <div className="message bot loading" role="status">Thinking<span className="loading-dots" aria-hidden="true">...</span></div>
+          )}
+        </div>
         <div ref={endRef} />
       </div>
 

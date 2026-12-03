@@ -19,7 +19,7 @@ from pydantic import BaseModel
 
 load_dotenv()
 
-from config.settings import setup_langsmith
+from config.settings import settings, setup_langsmith
 from llm.credentials import CredentialStoreError
 from llm.routes import router as llm_router, safe_validation_error, session_id
 
@@ -195,7 +195,8 @@ def teach_next(request: Request) -> TeachResponse:
     )
 
 
-app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True), name="static")
+if settings.serve_static:
+    app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True), name="static")
 
 
 def main() -> None:

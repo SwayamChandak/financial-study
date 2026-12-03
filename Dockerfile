@@ -1,10 +1,3 @@
-FROM node:22-bookworm-slim AS ui
-WORKDIR /build/frontend/ui
-COPY frontend/ui/package.json frontend/ui/package-lock.json ./
-RUN npm ci
-COPY frontend/ui/ ./
-RUN npm run build
-
 FROM python:3.12-slim-bookworm
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 ENV PYTHONUNBUFFERED=1 \
@@ -17,7 +10,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 COPY config/ config/
 COPY frontend/*.py frontend/
-COPY --from=ui /build/frontend/static/ frontend/static/
+# The backend serves the API only; the frontend image owns the static UI.
 COPY graph/ graph/
 COPY ingestion/ ingestion/
 COPY infrastructure/ infrastructure/
