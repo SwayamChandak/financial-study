@@ -60,7 +60,7 @@ classDef last fill:#bfb6fc
   internet model provider. Ollama is optional for local model use.
 - Node.js/npm only when rebuilding the React UI.
 - Docker Desktop with Linux containers for the Compose stack, or `langgraph build`.
-- PostgreSQL only if applying the current Alembic schema; application progress is still Redis-backed.
+- PostgreSQL for the stock watchlist; application progress remains Redis-backed.
 
 ## Installation
 
@@ -76,6 +76,8 @@ local defaults. Start Qdrant and Redis before invoking workflows that use them;
 start Ollama only if choosing a local Ollama model. To connect host-side commands
 to the Compose services, use `REDIS_URL=redis://localhost:6381` and
 `QDRANT_URL=http://localhost:6343` in `.env`.
+For the watchlist outside Compose, set `DATABASE_URL` to an accessible PostgreSQL
+database and run `uv run alembic upgrade head` before starting the API.
 
 To build the web UI before serving it:
 
@@ -120,14 +122,28 @@ collections so the previous collection remains available during verification.
 | `CHUNK_OVERLAP` | No | Ingestion overlap | `<integer>` |
 | `REDIS_URL` | For Redis-backed features | Progress, memory, and quiz cache | `redis://localhost:6381` |
 | `REDIS_HOST_PORT` | No | Compose Redis host port (default `6381`) | `6381` |
-| `DATABASE_URL` | Alembic only | PostgreSQL connection string | `postgresql+asyncpg://<user>:<password>@<host>:5432/<database>` |
+| `DATABASE_URL` | For local watchlist/migrations | PostgreSQL connection string | `postgresql+asyncpg://<user>:<password>@<host>:5432/<database>` |
+| `POSTGRES_PASSWORD` | For Compose | URL-safe password for the Compose PostgreSQL database | `<random URL-safe password>` |
 | `LANGSMITH_TRACING` | No | Tracing toggle | `<true or false>` |
 | `LANGSMITH_API_KEY` | LangSmith only | Tracing credential | `<LangSmith API key>` |
 | `LANGSMITH_PROJECT` | No | Trace project name | `<project name>` |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | No | Base URL default for a browser Ollama selection; legacy model selection still uses `LLM_*_MODEL_NAME` | `<Ollama URL>`, `<model>` |
 | `QUIZ_DEFAULT_COUNT`, `QUIZ_CACHE_TTL` | No | Declared settings; quiz code currently uses its own defaults/constants | `<integer>`, `<seconds>` |
 
-`DATABASE_URL` is used by Alembic configuration; PostgreSQL is not currently used by the API or graphs. See [`.env.example`](.env.example) for a secret-free template.
+`DATABASE_URL` is used by Alembic and the shared stock watchlist. Compose configures
+its own database URL; local runs need a separately accessible PostgreSQL database.
+See [`.env.example`](.env.example) for a secret-free template.
+
+### Stock prices
+
+Open **Stock prices** to search NSE or BSE, save stocks to the shared watchlist,
+and view intraday or historical prices as candlesticks or a line. The selected
+stock refreshes every five minutes while the panel is open; use **Refresh price**
+to refresh immediately. The price history is also available as a table.
+
+Data comes from Yahoo Finance's unofficial endpoints, which may be delayed,
+rate-limited, or unavailable. The displayed market timestamp is in India time;
+prices are not guaranteed real-time and are not intended for trading decisions.
 
 ### Browser model settings
 
@@ -250,19 +266,22 @@ Quick start, from the repository root in PowerShell:
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-# Set GOOGLE_API_KEY and LLM_KEY_ENCRYPTION_KEY in .env before starting.
+# Set GOOGLE_API_KEY, LLM_KEY_ENCRYPTION_KEY and POSTGRES_PASSWORD in .env.
 docker compose up --build -d --wait --wait-timeout 180
 docker compose exec backend python main.py ingest --source-dir data
 ```
 
 Then open http://localhost:8010. The steps below explain each part.
 
-Compose starts separate backend and frontend images, plus Redis and Qdrant. The backend image contains the FastAPI service; the frontend image contains the built React UI and Nginx reverse proxy.
+Compose starts separate backend and frontend images, plus Redis, Qdrant and
+PostgreSQL. A migration service updates the PostgreSQL schema before the backend
+starts. The PostgreSQL volume persists the shared watchlist. The backend image
+contains the FastAPI service; the frontend image contains the built React UI and
+Nginx reverse proxy.
 Compose sets `SERVE_STATIC=false` for the backend because Nginx serves the UI.
 Outside Compose, static serving defaults to enabled and requires `frontend/static`.
-Models use internet providers; no Ollama container is included. PostgreSQL is
-omitted because application workflows do not use it. The separate LangGraph
-development server is not needed for this UI.
+Models use internet providers; no Ollama container is included. The separate
+LangGraph development server is not needed for this UI.
 
 1. Start Docker Desktop with Linux containers.
 2. Copy `.env.example` to `.env` if you do not already have one. Set
@@ -274,7 +293,18 @@ development server is not needed for this UI.
    docker run --rm python:3.12-slim python -c "import base64, secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
    ```
 
-4. Build and start everything:
+4. Generate a URL-safe PostgreSQL password, paste it into `POSTGRES_PASSWORD`
+   in `.env`, and keep it stable for the existing database volume:
+
+   ```powershell
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+   Do not use URL-special characters such as `@`, `:` or `/` in this password.
+   PostgreSQL uses the password only when initializing a new data volume; changing
+   the environment variable later does not change an existing database password.
+
+5. Build and start everything:
 
    ```powershell
    docker compose up --build -d --wait --wait-timeout 180

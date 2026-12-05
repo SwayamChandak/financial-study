@@ -8,6 +8,7 @@ import 'katex/dist/katex.min.css'
 import 'github-markdown-css/github-markdown-dark.css'
 import 'highlight.js/styles/github-dark.css'
 import LLMSettings, { llmRequest } from './LLMSettings'
+import MarketPanel from './MarketPanel'
 import { normalizeMathDelimiters } from './markdown'
 
 function Message({ text, role }) {
@@ -211,6 +212,7 @@ function App() {
   const [quizLoading, setQuizLoading] = useState(false)
   const [quizData, setQuizData] = useState(null)
   const [llmSettingsOpen, setLlmSettingsOpen] = useState(false)
+  const [marketOpen, setMarketOpen] = useState(false)
   const [llmConfig, setLlmConfig] = useState(null)
   const [llmConfigError, setLlmConfigError] = useState('')
   const endRef = useRef(null)
@@ -358,6 +360,7 @@ function App() {
         >
           {quizLoading ? 'Generating...' : 'Take Quiz'}
         </button>
+        <button className="teach-btn" onClick={() => setMarketOpen(true)}>Stock prices</button>
         {currentPos && (
           <span id="teach-pos">
             Module {currentPos.module}, Chapter {currentPos.chapter}
@@ -408,6 +411,7 @@ function App() {
       {llmSettingsOpen && (
         <LLMSettings onClose={() => setLlmSettingsOpen(false)} onChange={setLlmConfig} />
       )}
+      {marketOpen && <MarketPanel onClose={() => setMarketOpen(false)} />}
     </>
   )
 }

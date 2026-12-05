@@ -121,6 +121,105 @@ header h1 {
 .llm-settings :focus-visible { outline: 2px solid #f5c518; outline-offset: 3px; }
 .llm-settings .llm-error { color: #ff9a9a; }
 .llm-note { font-size: 12px; color: #b8b8b8; }
+
+.market-dialog {
+  margin: auto;
+  width: min(1200px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: clamp(16px, 3vw, 28px);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+}
+.market-dialog::backdrop { background: rgb(0 0 0 / 78%); }
+.market-header, .market-quote, .market-controls, .market-quote-actions, .market-table-pages {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.market-header h2 { font-size: 24px; }
+.market-eyebrow { color: var(--brand); font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+.market-disclaimer, .market-muted { color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.market-disclaimer { margin: 12px 0 20px; }
+.market-layout { display: grid; grid-template-columns: minmax(210px, 260px) minmax(0, 1fr); gap: 24px; }
+.market-sidebar { border-right: 1px solid var(--border); padding-right: 20px; }
+.market-sidebar label, .market-list h3 { display: block; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.market-search-row { display: flex; gap: 8px; }
+.market-search-row input, .market-search-row select {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: var(--surface-input);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.market-search-row input { flex: 1; width: 100%; }
+.market-button, .market-toggle button, .market-chart-actions button, .market-table-pages button {
+  min-height: 44px;
+  padding: 8px 12px;
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+}
+.market-button:hover, .market-toggle button:hover, .market-chart-actions button:hover, .market-table-pages button:hover { border-color: var(--brand); }
+.market-button:disabled, .market-table-pages button:disabled { opacity: .5; cursor: not-allowed; }
+.market-search-button { width: 100%; margin-top: 8px; color: var(--brand); }
+.market-list { margin-top: 24px; }
+.market-stock {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+.market-stock:hover { background: var(--surface-raised); }
+.market-stock strong { font-size: 13px; }
+.market-stock span { color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
+.market-main { min-width: 0; }
+.market-empty { min-height: 300px; display: grid; place-content: center; gap: 8px; text-align: center; color: var(--text-muted); }
+.market-empty h3 { color: var(--text); }
+.market-quote h3 { margin-top: 6px; font-size: 20px; overflow-wrap: anywhere; }
+.market-price { margin-top: 8px; font-size: clamp(26px, 4vw, 36px); font-weight: 700; font-variant-numeric: tabular-nums; }
+.market-quote-actions { flex-wrap: wrap; justify-content: flex-end; }
+.market-main > .market-muted { margin-top: 10px; }
+.market-controls { flex-wrap: wrap; margin: 20px 0 12px; }
+.market-toggle { display: flex; gap: 4px; flex-wrap: wrap; }
+.market-toggle button[aria-pressed="true"] { color: #10151c; background: var(--brand); border-color: var(--brand); }
+.market-error { color: var(--danger); margin: 10px 0; line-height: 1.5; }
+.market-chart { width: 100%; height: 330px; margin-top: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.market-chart-actions, .market-table-pages { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.market-data { margin-top: 20px; color: var(--text-muted); }
+.market-data summary { cursor: pointer; color: var(--text); min-height: 44px; padding: 12px 0; }
+.market-table-wrap { max-width: 100%; overflow-x: auto; }
+.market-data table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.market-data th, .market-data td { padding: 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.market-data th:first-child, .market-data td:first-child { text-align: left; }
+.market-table-pages { justify-content: flex-start; font-size: 13px; }
+.market-attribution { margin-top: 12px; font-size: 12px; color: var(--text-muted); }
+.market-attribution a { color: var(--info); }
+@media (max-width: 700px) {
+  .market-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .market-layout { grid-template-columns: 1fr; }
+  .market-sidebar { border-right: 0; border-bottom: 1px solid var(--border); padding: 0 0 20px; }
+  .market-quote { flex-direction: column; }
+  .market-quote-actions { justify-content: flex-start; }
+  .market-chart { height: 270px; }
+}
 @media (max-width: 700px) {
   header { flex-wrap: wrap; }
   .llm-badge { margin-left: 0; flex-basis: 100%; }
@@ -407,10 +506,11 @@ header h1 {
   backdrop-filter: blur(6px);
   z-index: 1000;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   padding: 20px;
-  overflow-y: auto;
+  overflow: hidden;
+  overflow: clip;
 }
 
 .quiz-overlay {
@@ -420,10 +520,12 @@ header h1 {
   box-shadow: var(--shadow);
   width: 100%;
   max-width: 720px;
-  margin: 20px auto;
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 40px);
+  min-height: 0;
+  overflow: hidden;
+  overflow: clip;
 }
 
 .quiz-header {
@@ -492,7 +594,9 @@ header h1 {
 
 .quiz-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 16px 20px;
   display: flex;
   flex-direction: column;
@@ -525,6 +629,7 @@ header h1 {
 }
 
 .q-option {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;

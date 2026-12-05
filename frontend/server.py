@@ -20,6 +20,7 @@ from pydantic import BaseModel
 load_dotenv()
 
 from config.settings import settings, setup_langsmith
+from frontend.market import router as market_router
 from llm.credentials import CredentialStoreError
 from llm.routes import router as llm_router, safe_validation_error, session_id
 
@@ -29,6 +30,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(title="Financial Study Chatbot")
 app.include_router(llm_router)
+app.include_router(market_router)
 app.add_exception_handler(RequestValidationError, safe_validation_error)
 logger = logging.getLogger(__name__)
 

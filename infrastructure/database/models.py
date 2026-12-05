@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Uuid
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from infrastructure.database.base import Base, TimestampMixin
@@ -58,3 +58,12 @@ class StudyProgress(TimestampMixin, Base):
     )
     current_module: Mapped[int] = mapped_column(default=1, nullable=False)
     current_chapter: Mapped[int] = mapped_column(default=1, nullable=False)
+
+
+class WatchlistStock(TimestampMixin, Base):
+    """A stock saved to the shared, single-user watchlist."""
+
+    __tablename__ = "watchlist_stocks"
+
+    symbol: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)

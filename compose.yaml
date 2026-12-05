@@ -12,6 +12,7 @@ services:
     environment:
       REDIS_URL: redis://redis:6379/0
       QDRANT_URL: http://qdrant:6333
+      DATABASE_URL: postgresql+asyncpg://financial_study:${POSTGRES_PASSWORD:?Set a URL-safe POSTGRES_PASSWORD in .env}@postgres:5432/financial_study
       SERVE_STATIC: "false"
       LLM_CHAT_MODEL_NAME: ${LLM_CHAT_MODEL_NAME:-google_genai:gemini-2.5-flash}
       LLM_STUDY_MODEL_NAME: ${LLM_STUDY_MODEL_NAME:-google_genai:gemini-2.5-flash}
@@ -25,6 +26,8 @@ services:
         condition: service_healthy
       qdrant:
         condition: service_started
+      migrations:
+        condition: service_completed_successfully
     healthcheck:
       test:
         - CMD
@@ -39,6 +42,36 @@ services:
       timeout: 10s
       retries: 5
       start_period: 60s
+
+  migrations:
+    image: financial-study-backend:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://financial_study:${POSTGRES_PASSWORD:?Set a URL-safe POSTGRES_PASSWORD in .env}@postgres:5432/financial_study
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: financial_study
+      POSTGRES_USER: financial_study
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a URL-safe POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U financial_study -d financial_study"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   frontend:
     build:
@@ -79,3 +112,4 @@ volumes:
   redis_data:
   qdrant_data:
   huggingface_cache:
+  postgres_data:

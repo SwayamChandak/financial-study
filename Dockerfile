@@ -9,6 +9,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 COPY config/ config/
+COPY alembic.ini ./
+COPY alembic/ alembic/
 COPY frontend/*.py frontend/
 # The backend serves the API only; the frontend image owns the static UI.
 COPY graph/ graph/
