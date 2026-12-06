@@ -15,6 +15,7 @@ Metadata is extracted from PDF *content*, not filenames:
 
 Fields added later by chunker.py:
   chunk_index    — 0-based position of this chunk within the chapter
+  section_title  — numbered section heading in effect at the chunk start
   text_length    — character count of the final chunk text
 """
 
