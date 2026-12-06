@@ -10,9 +10,11 @@ import 'highlight.js/styles/github-dark.css'
 import LLMSettings, { llmRequest } from './LLMSettings'
 import MarketPanel from './MarketPanel'
 import { normalizeMathDelimiters } from './markdown'
+import { chartLinksIn } from './chartConcepts'
 
-function Message({ text, role }) {
+function Message({ text, role, onSeeChart }) {
   if (role === 'bot') {
+    const links = onSeeChart ? chartLinksIn(text) : []
     return (
       <div className={`message ${role} markdown-body`}>
         <ReactMarkdown
@@ -21,6 +23,17 @@ function Message({ text, role }) {
         >
           {normalizeMathDelimiters(text)}
         </ReactMarkdown>
+        {links.map(config => (
+          <button
+            key={`${config.concept}-${config.candlePattern ?? ''}`}
+            type="button"
+            className="see-chart-btn"
+            aria-label={`See it on a live chart: ${config.candlePattern ?? config.concept}`}
+            onClick={() => onSeeChart(config)}
+          >
+            See it on a live chart
+          </button>
+        ))}
       </div>
     )
   }
@@ -213,9 +226,17 @@ function App() {
   const [quizData, setQuizData] = useState(null)
   const [llmSettingsOpen, setLlmSettingsOpen] = useState(false)
   const [marketOpen, setMarketOpen] = useState(false)
+  const [marketConfig, setMarketConfig] = useState(null)
+  const [marketKey, setMarketKey] = useState(0)
   const [llmConfig, setLlmConfig] = useState(null)
   const [llmConfigError, setLlmConfigError] = useState('')
   const endRef = useRef(null)
+
+  function openChart(config) {
+    setMarketConfig(config)
+    setMarketKey(key => key + 1)
+    setMarketOpen(true)
+  }
 
   useEffect(() => {
     let active = true
@@ -360,7 +381,7 @@ function App() {
         >
           {quizLoading ? 'Generating...' : 'Take Quiz'}
         </button>
-        <button className="teach-btn" onClick={() => setMarketOpen(true)}>Stock prices</button>
+        <button className="teach-btn" onClick={() => openChart(null)}>Stock prices</button>
         {currentPos && (
           <span id="teach-pos">
             Module {currentPos.module}, Chapter {currentPos.chapter}
@@ -377,7 +398,7 @@ function App() {
         )}
         <div role="log" aria-live="polite" aria-relevant="additions" className="message-log">
           {messages.map((msg, i) => (
-            <Message key={i} text={msg.text} role={msg.role} />
+            <Message key={i} text={msg.text} role={msg.role} onSeeChart={openChart} />
           ))}
           {loading && (
             <div className="message bot loading" role="status">Thinking<span className="loading-dots" aria-hidden="true">...</span></div>
@@ -411,7 +432,7 @@ function App() {
       {llmSettingsOpen && (
         <LLMSettings onClose={() => setLlmSettingsOpen(false)} onChange={setLlmConfig} />
       )}
-      {marketOpen && <MarketPanel onClose={() => setMarketOpen(false)} />}
+      {marketOpen && <MarketPanel key={marketKey} initialConfig={marketConfig} onClose={() => setMarketOpen(false)} />}
     </>
   )
 }

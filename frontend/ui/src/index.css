@@ -212,6 +212,50 @@ header h1 {
 .market-table-pages { justify-content: flex-start; font-size: 13px; }
 .market-attribution { margin-top: 12px; font-size: 12px; color: var(--text-muted); }
 .market-attribution a { color: var(--info); }
+.market-concept {
+  margin: 0 0 14px; padding: 10px 12px; font-size: 13px; line-height: 1.5;
+  color: var(--text-muted); background: var(--surface-raised);
+  border-left: 3px solid var(--info); border-radius: var(--radius-sm);
+}
+.market-concept strong { color: var(--text); }
+.market-benchmark { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
+.market-benchmark select {
+  min-height: 36px; padding: 6px 8px; color: var(--text);
+  background: var(--surface-input); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+}
+.market-rsi {
+  width: 100%; height: 150px; margin-top: 8px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.market-stat { margin-top: 10px; font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+.market-stat strong { color: var(--text); }
+.market-correlation { margin-top: 12px; }
+.market-correlation-form {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end;
+}
+.market-correlation-form label { display: grid; gap: 6px; font-size: 13px; color: var(--text-muted); min-width: 0; }
+.market-correlation-form input, .market-correlation-form select {
+  width: 100%; min-width: 0; min-height: 40px; padding: 8px 10px; color: var(--text);
+  background: var(--surface-input); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+}
+.market-correlation-form .market-button { min-height: 40px; }
+.market-correlation-result { margin-top: 12px; }
+.market-scatter {
+  display: block; width: 100%; max-width: 360px; height: auto; margin-top: 8px;
+  background: var(--surface-input); border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.see-chart-btn {
+  display: inline-flex; align-items: center; margin-top: 12px; min-height: 36px; padding: 6px 14px;
+  font-size: 13px; color: var(--info); background: var(--surface-raised);
+  border: 1px solid var(--border-strong); border-radius: 999px;
+}
+.see-chart-btn:hover { border-color: var(--info); }
+@media (max-width: 600px) {
+  .market-benchmark { flex-wrap: wrap; }
+  .market-benchmark select { width: 100%; }
+  .market-chart { height: 260px; }
+  .market-rsi { height: 120px; }
+}
 @media (max-width: 700px) {
   .market-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
   .market-layout { grid-template-columns: 1fr; }
