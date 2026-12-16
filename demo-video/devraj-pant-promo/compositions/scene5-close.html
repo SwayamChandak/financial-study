@@ -1,0 +1,83 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: var(--ground, #0b1a33);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    [data-composition-id="scene5-close"] .tagline {
+      color: #eaf2ff;
+      font-size: 92px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+    }
+    [data-composition-id="scene5-close"] .tagline .accent {
+      color: #2bd67b;
+    }
+    [data-composition-id="scene5-close"] .tagline .word {
+      display: inline-block;
+      opacity: 0;
+      margin-right: 0.22em;
+    }
+    [data-composition-id="scene5-close"] .brand {
+      margin-top: 56px;
+      color: #8fa3bf;
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      opacity: 0;
+    }
+    [data-composition-id="scene5-close"] .brand .dot {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #2bd67b;
+      margin-right: 14px;
+      vertical-align: middle;
+    }
+    [data-composition-id="scene5-close"] .disclaimer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 90px;
+      color: #8fa3bf;
+      font-size: 28px;
+      font-weight: 500;
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="scene5-close" data-width="1920" data-height="1080" data-duration="2.1">
+    <div class="tagline" id="close-tagline">
+      <span class="word">Learn</span>
+      <span class="word">only</span>
+      <span class="word">what</span>
+      <span class="word">you've</span>
+      <br />
+      <span class="word accent">studied.</span>
+    </div>
+    <div class="brand" id="close-brand"><span class="dot"></span>devraj pant</div>
+    <div class="disclaimer" id="close-disclaimer">Educational, not investment advice.</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo(
+      "#close-tagline .word",
+      { opacity: 0.2, filter: "blur(10px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power3.out", stagger: 0.06 },
+      0,
+    );
+    tl.fromTo("#close-brand", { opacity: 0.2 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 0);
+    tl.fromTo("#close-disclaimer", { opacity: 0.2 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 0);
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["scene5-close"] = tl;
+  </script>
+</template>

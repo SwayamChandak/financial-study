@@ -62,7 +62,7 @@ def run_pipeline(source_dir: str) -> None:
       Stage 2 — Truncate each PDF at its 'Comments' heading and split
                  the remaining text into overlapping chunks.
       Stage 3 — Write one markdown file per PDF with the chunked content.
-      Stage 4 — Embed chunks with all-MiniLM-L12-v2 and upsert into
+      Stage 4 — Embed chunks with the configured embedding model and upsert into
                  the 'zerodha-varsity' Qdrant collection.
     """
     docs = load_documents(source_dir)

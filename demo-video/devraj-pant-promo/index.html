@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>devraj pant - promo</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #0b1a33;
+        --ink: #eaf2ff;
+        --muted: #8fa3bf;
+        --accent: #2bd67b;
+        --card: #13243f;
+        --line: #1f3556;
+        --font-display: "Inter", sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ground);
+        font-family: var(--font-display);
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        background: var(--ground);
+        overflow: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-j7pz"
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="28.32"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div data-hf-id="hf-c9vt"
+        id="scene1-hook"
+        class="scene"
+        data-composition-id="scene1-hook"
+        data-composition-src="compositions/scene1-hook.html"
+        data-start="0"
+        data-duration="3.22"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+       data-playback-start="0"></div>
+
+      <div data-hf-id="hf-7v0j"
+        id="scene2-gate"
+        class="scene"
+        data-composition-id="scene2-gate"
+        data-composition-src="compositions/scene2-gate.html"
+        data-start="3.22"
+        data-duration="7"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div data-hf-id="hf-ynn5"
+        id="scene3-handoff"
+        class="scene"
+        data-composition-id="scene3-handoff"
+        data-composition-src="compositions/scene3-handoff.html"
+        data-start="10.22"
+        data-duration="3"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div data-hf-id="hf-u8fk"
+        id="scene4-chart"
+        class="scene"
+        data-composition-id="scene4-chart"
+        data-composition-src="compositions/scene4-chart.html"
+        data-start="13.22"
+        data-duration="13"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div data-hf-id="hf-pzui"
+        id="scene5-close"
+        class="scene"
+        data-composition-id="scene5-close"
+        data-composition-src="compositions/scene5-close.html"
+        data-start="26.22"
+        data-duration="2.1"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <audio
+        id="music-bed"
+        src="assets/music/Audionautix - Tech Talk.mp3"
+        data-start="0"
+        data-duration="28.32"
+        data-track-index="2"
+        data-volume="0.5"
+        data-fade-out="2"
+      ></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

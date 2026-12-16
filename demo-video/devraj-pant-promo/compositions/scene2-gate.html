@@ -1,0 +1,233 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: var(--ground, #0b1a33);
+    }
+    [data-composition-id="scene2-gate"] .kicker {
+      position: absolute;
+      left: 120px;
+      top: 92px;
+      color: #2bd67b;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    [data-composition-id="scene2-gate"] .headline {
+      position: absolute;
+      left: 120px;
+      top: 128px;
+      color: #eaf2ff;
+      font-size: 64px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    [data-composition-id="scene2-gate"] .headline .word {
+      display: inline-block;
+      opacity: 0;
+      margin-right: 0.22em;
+    }
+    [data-composition-id="scene2-gate"] .frame {
+      position: absolute;
+      overflow: hidden;
+      border-radius: 16px;
+      border: 1px solid #1f3556;
+      background: #13243f;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    [data-composition-id="scene2-gate"] .teach-frame {
+      left: 120px;
+      top: 340px;
+      width: 900px;
+      height: 450px;
+    }
+    [data-composition-id="scene2-gate"] .teach-frame img {
+      position: absolute;
+      left: -29px;
+      top: -43px;
+      width: 1370px;
+      height: auto;
+    }
+    [data-composition-id="scene2-gate"] .teach-ring {
+      position: absolute;
+      left: 92px;
+      top: 14px;
+      width: 92px;
+      height: 34px;
+      border: 3px solid #2bd67b;
+      border-radius: 12px;
+      opacity: 0;
+    }
+    [data-composition-id="scene2-gate"] .answer-frame {
+      left: 1170px;
+      top: 300px;
+      width: 640px;
+      height: 562px;
+    }
+    [data-composition-id="scene2-gate"] .answer-frame img {
+      display: block;
+      width: 640px;
+      height: auto;
+    }
+    [data-composition-id="scene2-gate"] .chips {
+      position: absolute;
+      left: 1170px;
+      top: 886px;
+      display: flex;
+      flex-wrap: wrap;
+      width: 640px;
+      gap: 12px;
+    }
+    [data-composition-id="scene2-gate"] .chip {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid #2bd67b;
+      background: rgba(43, 214, 123, 0.12);
+      color: #eaf2ff;
+      font-size: 28px;
+      font-weight: 600;
+      opacity: 0;
+      white-space: nowrap;
+    }
+    [data-composition-id="scene2-gate"] .gate-bar {
+      position: absolute;
+      left: 1078px;
+      top: 340px;
+      width: 4px;
+      height: 450px;
+      background: #1f3556;
+      border-radius: 2px;
+    }
+    [data-composition-id="scene2-gate"] .gate-lock {
+      position: absolute;
+      left: 1040px;
+      top: 530px;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: #13243f;
+      border: 2px solid #1f3556;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    [data-composition-id="scene2-gate"] .gate-lock svg {
+      width: 36px;
+      height: 40px;
+    }
+    [data-composition-id="scene2-gate"] .gate-lock .shackle {
+      fill: none;
+      stroke: #8fa3bf;
+      stroke-width: 4;
+    }
+    [data-composition-id="scene2-gate"] .gate-lock .body {
+      fill: #8fa3bf;
+    }
+    [data-composition-id="scene2-gate"] .caption {
+      position: absolute;
+      left: 120px;
+      top: 912px;
+      color: #8fa3bf;
+      font-size: 36px;
+      font-weight: 600;
+      opacity: 0;
+    }
+    [data-composition-id="scene2-gate"] .caption span {
+      color: #2bd67b;
+    }
+  </style>
+  <div id="root" data-composition-id="scene2-gate" data-width="1920" data-height="1080" data-duration="7">
+    <div class="kicker clip" data-start="0" data-duration="7" id="gate-kicker">Evidence gate</div>
+    <div class="headline clip" data-start="0" data-duration="7" id="gate-headline">
+      <span class="word">Every</span>
+      <span class="word">answer</span>
+      <span class="word">cites</span>
+      <span class="word">what</span>
+      <span class="word">you've</span>
+      <span class="word">studied.</span>
+    </div>
+
+    <div class="frame teach-frame clip" data-start="0" data-duration="7" id="gate-teach">
+      <img src="assets/teaching-card.png" alt="" data-layout-allow-overflow />
+      <div class="teach-ring" id="gate-ring"></div>
+    </div>
+
+    <div class="gate-bar clip" data-start="0" data-duration="7" id="gate-bar"></div>
+    <div class="gate-lock clip" data-start="0" data-duration="7" id="gate-lock">
+      <svg viewBox="0 0 36 40">
+        <path class="shackle" id="gate-shackle" d="M9 18 V12 a9 9 0 0 1 18 0 V18" />
+        <rect class="body" id="gate-body" x="2" y="18" width="32" height="20" rx="4" />
+      </svg>
+    </div>
+
+    <div class="frame answer-frame clip" data-start="0" data-duration="7" id="gate-answer">
+      <img src="assets/answers-card.png" alt="" />
+    </div>
+
+    <div class="chips" id="gate-chips">
+      <div class="chip clip" data-start="0" data-duration="7" id="gate-chip-1">Ch 5 · p.32</div>
+      <div class="chip clip" data-start="0" data-duration="7" id="gate-chip-2">Ch 8 · p.52</div>
+      <div class="chip clip" data-start="0" data-duration="7" id="gate-chip-3">Ch 8 · p.57</div>
+      <div class="chip clip" data-start="0" data-duration="7" id="gate-chip-4">Ch 8 · p.61</div>
+    </div>
+
+    <div class="caption clip" data-start="0" data-duration="7" id="gate-caption">No citation, <span>no answer.</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#gate-kicker", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 0);
+    tl.fromTo(
+      "#gate-headline .word",
+      { opacity: 0, filter: "blur(10px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power3.out", stagger: 0.07 },
+      0.1,
+    );
+
+    tl.fromTo(
+      "#gate-teach",
+      { opacity: 0, x: -60 },
+      { opacity: 1, x: 0, duration: 0.8, ease: "expo.out" },
+      0.8,
+    );
+    tl.fromTo(
+      "#gate-ring",
+      { opacity: 0, scale: 1.25 },
+      { opacity: 1, scale: 1, duration: 0.45, ease: "power3.out" },
+      2.0,
+    );
+    tl.to("#gate-ring", { opacity: 0, duration: 0.25, ease: "power2.in" }, 2.6);
+
+    tl.fromTo(
+      "#gate-answer",
+      { opacity: 0, x: 80 },
+      { opacity: 1, x: 0, duration: 0.8, ease: "expo.out" },
+      2.6,
+    );
+    tl.fromTo(
+      "#gate-chips .chip",
+      { opacity: 0, y: 16, scale: 0.9 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.35, ease: "back.out(1.4)", stagger: 0.12 },
+      3.4,
+    );
+
+    tl.to("#gate-shackle", { attr: { d: "M9 8 V2 a9 9 0 0 1 18 0 V8" }, duration: 0.5, ease: "power3.inOut" }, 4.4);
+    tl.to("#gate-body", { fill: "#2bd67b", duration: 0.4, ease: "power2.inOut" }, 4.6);
+    tl.to("#gate-lock", { borderColor: "#2bd67b", duration: 0.4, ease: "power2.inOut" }, 4.6);
+    tl.to("#gate-bar", { backgroundColor: "#2bd67b", duration: 0.5, ease: "power2.inOut" }, 4.6);
+
+    tl.to("#gate-caption", { opacity: 1, duration: 0.6, ease: "power2.out" }, 5.0);
+
+    tl.to(
+      ["#gate-kicker", "#gate-headline", "#gate-teach", "#gate-bar", "#gate-lock", "#gate-caption"],
+      { opacity: 0, filter: "blur(10px)", duration: 0.45, ease: "power2.in" },
+      6.45,
+    );
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["scene2-gate"] = tl;
+  </script>
+</template>

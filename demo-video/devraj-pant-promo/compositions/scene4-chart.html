@@ -1,0 +1,163 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: var(--ground, #0b1a33);
+    }
+    [data-composition-id="scene4-chart"] .kicker {
+      position: absolute;
+      left: 120px;
+      top: 300px;
+      color: #2bd67b;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    [data-composition-id="scene4-chart"] .step {
+      position: absolute;
+      left: 120px;
+      top: 352px;
+      width: 640px;
+      opacity: 0;
+    }
+    [data-composition-id="scene4-chart"] .step h2 {
+      color: #eaf2ff;
+      font-size: 68px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      margin-bottom: 28px;
+    }
+    [data-composition-id="scene4-chart"] .step p {
+      color: #8fa3bf;
+      font-size: 32px;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+    [data-composition-id="scene4-chart"] .frame {
+      position: absolute;
+      left: 880px;
+      top: 90px;
+      width: 840px;
+      height: 900px;
+      overflow: hidden;
+      border-radius: 16px;
+      border: 1px solid #1f3556;
+      background: #13243f;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    [data-composition-id="scene4-chart"] .shot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 840px;
+      height: auto;
+      display: block;
+      opacity: 0;
+    }
+    [data-composition-id="scene4-chart"] .cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 28px;
+      height: 34px;
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="scene4-chart" data-width="1920" data-height="1080" data-duration="13">
+    <div class="kicker" id="s4-kicker">Live chart, with overlays</div>
+
+    <div class="step" id="s4-a">
+      <h2>Doji markers on the chart</h2>
+      <p>Yellow dots: each day a Doji appeared.</p>
+    </div>
+    <div class="step" id="s4-b">
+      <h2>Open the overlay menu</h2>
+      <p>Select the overlay you want on the chart.</p>
+    </div>
+    <div class="step" id="s4-c">
+      <h2>SMA 20 and SMA 50 on the chart</h2>
+      <p>Golden and death cross labels mark crossovers.</p>
+    </div>
+    <div class="step" id="s4-d">
+      <h2>Open the candlestick pattern menu</h2>
+      <p>Select the pattern you want to see.</p>
+    </div>
+    <div class="step" id="s4-e">
+      <h2>Doji on Reliance, one year</h2>
+      <p>Dots mark each day the pattern appeared.</p>
+    </div>
+
+    <div class="frame" id="s4-frame">
+      <img class="shot" id="shot-doji" src="assets/chart-doji.png" alt="" style="opacity:1" />
+      <img class="shot" id="shot-overlays" src="assets/dropdown-overlays.png" alt="" />
+      <img class="shot" id="shot-ma" src="assets/chart-moving-averages.png" alt="" />
+      <img class="shot" id="shot-patterns" src="assets/dropdown-patterns.png" alt="" />
+    </div>
+
+    <svg class="cursor" id="s4-cursor" viewBox="0 0 28 34">
+      <path d="M2 2 L2 27 L8.5 21 L13 31 L17 29 L12.5 19.5 L21 19.5 Z" fill="#eaf2ff" stroke="#0b1a33" stroke-width="2" stroke-linejoin="round" />
+    </svg>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    function swap(outEl, inEl, t) {
+      tl.to(outEl, { opacity: 0, filter: "blur(10px)", duration: 0.25, ease: "power2.in" }, t);
+      tl.fromTo(
+        inEl,
+        { opacity: 0, filter: "blur(10px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power2.out" },
+        t + 0.15,
+      );
+    }
+
+    tl.set("#s4-a", { opacity: 1 }, 0);
+    tl.set("#shot-doji", { opacity: 1 }, 0);
+
+    swap("#s4-a", "#s4-b", 1.6);
+    swap("#shot-doji", "#shot-overlays", 1.6);
+
+    swap("#s4-b", "#s4-c", 3.9);
+    swap("#shot-overlays", "#shot-ma", 3.9);
+
+    swap("#s4-c", "#s4-d", 6.2);
+    swap("#shot-ma", "#shot-patterns", 6.2);
+
+    swap("#s4-d", "#s4-e", 8.8);
+    swap("#shot-patterns", "#shot-doji", 8.8);
+
+    tl.set("#s4-cursor", { opacity: 1 }, 2.2);
+    tl.fromTo(
+      "#s4-cursor",
+      { x: 1500, y: 900 },
+      { x: 1037, y: 523, duration: 0.7, ease: "power2.out" },
+      2.2,
+    );
+    tl.to("#s4-cursor", { scale: 0.85, duration: 0.1, ease: "power2.in" }, 2.95);
+    tl.to("#s4-cursor", { scale: 1, duration: 0.15, ease: "power2.out" }, 3.05);
+    tl.to("#s4-cursor", { opacity: 0, duration: 0.2 }, 3.6);
+
+    tl.set("#s4-cursor", { opacity: 1 }, 6.9);
+    tl.fromTo(
+      "#s4-cursor",
+      { x: 1037, y: 523 },
+      { x: 1621, y: 486, duration: 0.7, ease: "power2.out" },
+      6.9,
+    );
+    tl.to("#s4-cursor", { scale: 0.85, duration: 0.1, ease: "power2.in" }, 7.65);
+    tl.to("#s4-cursor", { scale: 1, duration: 0.15, ease: "power2.out" }, 7.75);
+    tl.to("#s4-cursor", { opacity: 0, duration: 0.2 }, 8.3);
+
+    tl.to(
+      ["#s4-frame", "#s4-kicker", "#s4-e"],
+      { opacity: 0, filter: "blur(12px)", duration: 0.5, ease: "power2.in" },
+      12.5,
+    );
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["scene4-chart"] = tl;
+  </script>
+</template>

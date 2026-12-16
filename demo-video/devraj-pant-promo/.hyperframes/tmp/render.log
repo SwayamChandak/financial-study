@@ -1,0 +1,5 @@
+[engine] fast capture falls back to screenshot capture: SwiftShader (software rasterizer, no GPU egress to skip, drawElement is parity-or-slower; see fast-capture-limitations.md)
+[static-dedup] reused 58/213 frame(s) (27%), est. ~10034ms saved (avg 173ms/frame)
+[static-dedup] reused 60/212 frame(s) (28%), est. ~10740ms saved (avg 179ms/frame)
+[static-dedup] reused 58/213 frame(s) (27%), est. ~10382ms saved (avg 179ms/frame)
+[static-dedup] reused 58/212 frame(s) (27%), est. ~10382ms saved (avg 179ms/frame)

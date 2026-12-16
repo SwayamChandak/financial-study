@@ -93,7 +93,7 @@ The ingestion pipeline runs as a fixed sequence in `ingestion/pipeline.py`:
 1. **Load** PDFs from disk with `ingestion/loader.py` — one Document per page, with metadata (module_no, chapter_no, chapter_title, source_path, article_link).
 2. **Chunk** with `ingestion/chunker.py` — strip preamble before chapter heading, truncate at the `Comments` section, split with `RecursiveCharacterTextSplitter`.
 3. **Write** a markdown version per PDF to `data/md/` for inspection.
-4. **Embed** via `ingestion/embedder.py` (sentence-transformers/all-MiniLM-L12-v2, 384d, L2-normalized).
+4. **Embed** via `ingestion/embedder.py` (BAAI/bge-small-en-v1.5, 384d, L2-normalized; queries use BGE's search prompt).
 5. **Upsert** dense vectors and BM25 sparse vectors into versioned Qdrant collections with full metadata including `seen: False`.
 
 ## Graph State

@@ -1,0 +1,125 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: var(--ground, #0b1a33);
+    }
+    [data-composition-id="scene3-handoff"] .frame {
+      position: absolute;
+      overflow: hidden;
+      border-radius: 16px;
+      border: 1px solid #1f3556;
+      background: #13243f;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    [data-composition-id="scene3-handoff"] .answer-frame {
+      left: 1170px;
+      top: 300px;
+      width: 640px;
+      height: 562px;
+    }
+    [data-composition-id="scene3-handoff"] .answer-frame img {
+      display: block;
+      width: 640px;
+      height: auto;
+    }
+    [data-composition-id="scene3-handoff"] .chips {
+      position: absolute;
+      left: 1170px;
+      top: 886px;
+      display: flex;
+      flex-wrap: wrap;
+      width: 640px;
+      gap: 12px;
+    }
+    [data-composition-id="scene3-handoff"] .chip {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid #2bd67b;
+      background: rgba(43, 214, 123, 0.12);
+      color: #eaf2ff;
+      font-size: 28px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    [data-composition-id="scene3-handoff"] .chart-frame {
+      left: 880px;
+      top: 90px;
+      width: 840px;
+      height: 900px;
+      opacity: 0;
+    }
+    [data-composition-id="scene3-handoff"] .chart-frame img {
+      display: block;
+      width: 840px;
+      height: auto;
+    }
+    [data-composition-id="scene3-handoff"] .pill {
+      position: absolute;
+      left: 1186px;
+      top: 808px;
+      width: 98px;
+      height: 30px;
+      border-radius: 999px;
+      background: #2bd67b;
+      transform-origin: 50% 50%;
+    }
+    [data-composition-id="scene3-handoff"] .cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 28px;
+      height: 34px;
+    }
+  </style>
+  <div id="root" data-composition-id="scene3-handoff" data-width="1920" data-height="1080" data-duration="3">
+    <div class="frame answer-frame clip" data-start="0" data-duration="3" id="handoff-answer">
+      <img src="assets/answers-card.png" alt="" />
+    </div>
+    <div class="chips clip" data-start="0" data-duration="3" id="handoff-chips">
+      <div class="chip">Ch 5 · p.32</div>
+      <div class="chip">Ch 8 · p.52</div>
+      <div class="chip">Ch 8 · p.57</div>
+      <div class="chip">Ch 8 · p.61</div>
+    </div>
+    <div class="frame chart-frame clip" data-start="0" data-duration="3" id="handoff-chart">
+      <img src="assets/chart-doji.png" alt="" />
+    </div>
+    <div class="pill clip" data-start="0" data-duration="3" id="handoff-pill"></div>
+    <svg class="cursor clip" data-start="0" data-duration="3" id="handoff-cursor" viewBox="0 0 28 34">
+      <path d="M2 2 L2 27 L8.5 21 L13 31 L17 29 L12.5 19.5 L21 19.5 Z" fill="#eaf2ff" stroke="#0b1a33" stroke-width="2" stroke-linejoin="round" />
+    </svg>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.set("#handoff-chips .chip", { opacity: 1 }, 0);
+    tl.set("#handoff-answer", { opacity: 1, x: 0 }, 0);
+
+    tl.fromTo(
+      "#handoff-cursor",
+      { x: 1560, y: 960 },
+      { x: 1236, y: 812, duration: 0.6, ease: "power2.out" },
+      0.3,
+    );
+    tl.to("#handoff-cursor", { scale: 0.85, duration: 0.1, ease: "power2.in" }, 0.95);
+    tl.to("#handoff-cursor", { scale: 1, duration: 0.15, ease: "power2.out" }, 1.05);
+
+    tl.to("#handoff-pill", { scale: 60, duration: 0.55, ease: "power3.in" }, 1.0);
+    tl.to("#handoff-answer", { opacity: 0, duration: 0.1 }, 1.5);
+    tl.to("#handoff-chips", { opacity: 0, duration: 0.1 }, 1.5);
+    tl.to("#handoff-chart", { opacity: 1, duration: 0.4, ease: "power2.out" }, 1.5);
+    tl.fromTo(
+      "#handoff-chart",
+      { scale: 1.04 },
+      { scale: 1, duration: 1.5, ease: "power2.out" },
+      1.5,
+    );
+    tl.to("#handoff-pill", { opacity: 0, duration: 0.4, ease: "power2.out" }, 1.9);
+    tl.to("#handoff-cursor", { opacity: 0, duration: 0.2 }, 1.4);
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["scene3-handoff"] = tl;
+  </script>
+</template>

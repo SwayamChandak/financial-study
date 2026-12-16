@@ -1,0 +1,441 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 2,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 10 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\SwayamShivkumarChand\\Desktop\\Swayam\\devraj pant\\financial-study\\demo-video\\devraj-pant-promo\\compositions\\scene2-gate.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 5 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\SwayamShivkumarChand\\Desktop\\Swayam\\devraj pant\\financial-study\\demo-video\\devraj-pant-promo\\compositions\\scene3-handoff.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      }
+    ],
+    "filesScanned": 6
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 6,
+    "findings": [
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 15.03,
+        "selector": "#s4-a > h2:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 120,
+          "top": 346,
+          "right": 731.02,
+          "bottom": 499.39,
+          "width": 611.02,
+          "height": 153.39
+        },
+        "containerSelector": "#s4-b > h2:nth-of-type(1)",
+        "text": "Doji markers on the chart",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scene4-chart.html",
+        "bbox": {
+          "x": 120,
+          "y": 346,
+          "width": 611.02,
+          "height": 153.39
+        },
+        "firstSeen": 15.03,
+        "lastSeen": 15.03,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15.03
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 15.03,
+        "selector": "#s4-a > p:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 120,
+          "top": 525.78,
+          "right": 710.2,
+          "bottom": 564.78,
+          "width": 590.2,
+          "height": 39
+        },
+        "containerSelector": "#s4-b > p:nth-of-type(1)",
+        "text": "Yellow dots: each day a Doji appeared.",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scene4-chart.html",
+        "bbox": {
+          "x": 120,
+          "y": 525.78,
+          "width": 590.2,
+          "height": 39
+        },
+        "firstSeen": 15.03,
+        "lastSeen": 15.03,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15.03
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 17.307,
+        "selector": "#s4-b > h2:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 120,
+          "top": 346,
+          "right": 659.42,
+          "bottom": 499.39,
+          "width": 539.42,
+          "height": 153.39
+        },
+        "containerSelector": "#s4-c > h2:nth-of-type(1)",
+        "text": "Open the overlay menu",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scene4-chart.html",
+        "bbox": {
+          "x": 120,
+          "y": 346,
+          "width": 539.42,
+          "height": 153.39
+        },
+        "firstSeen": 17.307,
+        "lastSeen": 17.307,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          17.307
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 17.307,
+        "selector": "#s4-b > p:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 120,
+          "top": 525.78,
+          "right": 744.83,
+          "bottom": 564.78,
+          "width": 624.83,
+          "height": 39
+        },
+        "containerSelector": "#s4-c > p:nth-of-type(1)",
+        "text": "Select the overlay you want on the chart.",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scene4-chart.html",
+        "bbox": {
+          "x": 120,
+          "y": 525.78,
+          "width": 624.83,
+          "height": 39
+        },
+        "firstSeen": 17.307,
+        "lastSeen": 17.307,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          17.307
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 19.618,
+        "selector": "#s4-c > h2:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 120,
+          "top": 346,
+          "right": 675.8,
+          "bottom": 499.39,
+          "width": 555.8,
+          "height": 153.39
+        },
+        "containerSelector": "#s4-d > h2:nth-of-type(1)",
+        "text": "SMA 20 and SMA 50 on the chart",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scene4-chart.html",
+        "bbox": {
+          "x": 120,
+          "y": 346,
+          "width": 555.8,
+          "height": 153.39
+        },
+        "firstSeen": 19.618,
+        "lastSeen": 19.618,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          19.618
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 19.618,
+        "selector": "#s4-c > p:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 120,
+          "top": 525.78,
+          "right": 667.73,
+          "bottom": 611.17,
+          "width": 547.73,
+          "height": 85.39
+        },
+        "containerSelector": "#s4-d > h2:nth-of-type(1)",
+        "text": "Golden and death cross labels mark crossovers.",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scene4-chart.html",
+        "bbox": {
+          "x": 120,
+          "y": 525.78,
+          "width": 547.73,
+          "height": 85.39
+        },
+        "firstSeen": 19.618,
+        "lastSeen": 19.618,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          19.618
+        ]
+      }
+    ],
+    "duration": 28.32,
+    "samples": [
+      1.573,
+      4.72,
+      7.867,
+      11.013,
+      14.16,
+      17.307,
+      20.453,
+      23.6,
+      26.747,
+      28.287
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 6,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.573,
+      7.867,
+      14.16,
+      20.453,
+      26.747
+    ],
+    "checked": 33,
+    "passed": 33
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"Yellow dots: each day a Doji appeared.\" (7 words) is on screen 1.79 s (±0.01 s), under its 1.95 s floor: hold it about 0.5 s + 0.3 s a word (2.60 s here) before it leaves or changes; see references/motion.md.",
+        "text": "Yellow dots: each day a Doji appeared.",
+        "selector": "#s4-a > p:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scene4-chart.html",
+        "bbox": {
+          "x": 120,
+          "y": 525.78,
+          "width": 590.2,
+          "height": 39
+        },
+        "time": 13.24,
+        "words": 7,
+        "seconds": 1.794,
+        "floorSeconds": 1.95,
+        "measured": [
+          {
+            "time": 12.975,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 13.1,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 13.224,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 13.349,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 13.474,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 13.599,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 13.723,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 14.597,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 14.721,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 14.846,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 14.971,
+            "opacity": 0.8,
+            "heightPx": 39
+          },
+          {
+            "time": 15.096,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 15.22,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 15.345,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 227
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  },
+  "saved": {
+    "id": "8266bd12-9a05-4483-9943-5c244ca0613f",
+    "revision": "76b1614f-e1ca-4676-9d5a-9ce18a76243d",
+    "report": "C:\\Users\\SwayamShivkumarChand\\Desktop\\Swayam\\devraj pant\\financial-study\\demo-video\\devraj-pant-promo\\.hyperframes\\artifacts\\checks\\8266bd12-9a05-4483-9943-5c244ca0613f.json",
+    "attribution": "recorded-revision"
+  },
+  "_meta": {
+    "version": "0.10.40",
+    "latestVersion": "0.10.40",
+    "updateAvailable": false,
+    "checkedAt": "2026-12-13T11:02:38.021Z",
+    "skillsOutdated": 0,
+    "skillsMissing": 0
+  }
+}

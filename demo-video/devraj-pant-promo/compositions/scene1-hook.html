@@ -1,0 +1,65 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: var(--ground, #0b1a33);
+    }
+    #scene1-hook-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 220px;
+    }
+    #scene1-hook-line {
+      color: #eaf2ff;
+      font-family: "Inter", sans-serif;
+      font-weight: 800;
+      font-size: 96px;
+      line-height: 1.12;
+      letter-spacing: -0.035em;
+      text-align: center;
+    }
+    #scene1-hook-line .word {
+      display: inline-block;
+      opacity: 0;
+      margin-right: 0.24em;
+    }
+    #scene1-hook-line .accent {
+      color: #2bd67b;
+    }
+  </style>
+  <div id="root" data-composition-id="scene1-hook" data-width="1920" data-height="1080" data-duration="5">
+    <div id="scene1-hook-stage" class="clip" data-start="0" data-duration="5">
+      <h1 id="scene1-hook-line" data-hold>
+        <span class="word">Most</span>
+        <span class="word">finance</span>
+        <span class="word">apps</span>
+        <span class="word">teach</span>
+        <span class="word">what</span>
+        <span class="word">you</span>
+        <span class="word accent">haven't</span>
+        <span class="word">learned</span>
+        <span class="word">yet.</span>
+      </h1>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#scene1-hook-line .word",
+      { opacity: 0.2, filter: "blur(10px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power3.out", stagger: 0.09 },
+      0,
+    );
+    tl.to(
+      "#scene1-hook-stage",
+      { opacity: 0, filter: "blur(12px)", duration: 0.5, ease: "power2.in" },
+      4.5,
+    );
+    window.__timelines = window.__timelines || {};
+    window.__timelines["scene1-hook"] = tl;
+  </script>
+</template>

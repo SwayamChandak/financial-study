@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "historyId": "715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d",
+  "currentRevision": null,
+  "pendingChanges": false,
+  "files": {
+    "AGENTS.md": {
+      "hash": "41f39587f3f57f27b0752585b841600d7536c80ec39fe29d3c5bd2c051fe8d00",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d\\blobs\\41\\41f39587f3f57f27b0752585b841600d7536c80ec39fe29d3c5bd2c051fe8d00"
+    },
+    "CLAUDE.md": {
+      "hash": "a51de3a9cf393a2a2b9b1912982cca014ca8f01a6e957fdb073ef1c2a9ade812",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d\\blobs\\a5\\a51de3a9cf393a2a2b9b1912982cca014ca8f01a6e957fdb073ef1c2a9ade812"
+    },
+    "assets/figma-cursors.svg": {
+      "hash": "fc502bfd3a3068bdbcf9eae4e6db8d24961ade74c784f2874b087042c24dab2a",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d\\blobs\\fc\\fc502bfd3a3068bdbcf9eae4e6db8d24961ade74c784f2874b087042c24dab2a"
+    },
+    "assets/figma-logo-pieces.svg": {
+      "hash": "33d1ccf5e60c6c6860ad0d3817bd1fa21a02e165c96319ee96a56f35b39aafd7",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d\\blobs\\33\\33d1ccf5e60c6c6860ad0d3817bd1fa21a02e165c96319ee96a56f35b39aafd7"
+    },
+    "assets/figma-logo-pills.svg": {
+      "hash": "0260247a846428be258ffa69a70cb94cb03de3dd99de9cb30d5df54ae31638ba",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d\\blobs\\02\\0260247a846428be258ffa69a70cb94cb03de3dd99de9cb30d5df54ae31638ba"
+    },
+    "compositions/scene1-logo-intro.html": {
+      "hash": "286cb47166409ff8e4568ce06a0c73b056bb843bfa46e0c70bdeff131d87a833",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d\\blobs\\28\\286cb47166409ff8e4568ce06a0c73b056bb843bfa46e0c70bdeff131d87a833"
+    },
+    "compositions/scene2-4-canvas.html": {
+      "hash": "4e9ddf830440b5fefffe0deb78e39923cfeb1d09dcc6d9faea84a1604f5b3ca5",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d\\blobs\\4e\\4e9ddf830440b5fefffe0deb78e39923cfeb1d09dcc6d9faea84a1604f5b3ca5"
+    },
+    "compositions/scene5-logo-outro.html": {
+      "hash": "2abf2a0e8c52b9539ec1efe0b6cb35bb6c2fff0237b5b5e154a1c3a9f53421f1",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d\\blobs\\2a\\2abf2a0e8c52b9539ec1efe0b6cb35bb6c2fff0237b5b5e154a1c3a9f53421f1"
+    },
+    "hyperframes.json": {
+      "hash": "53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d\\blobs\\53\\53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50"
+    },
+    "hyperframes.lock.json": {
+      "hash": "cc4ee70b845e428621a15bbe54ebdf22c9c2497565685c9af5017fcceb2b3b2a",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d\\blobs\\cc\\cc4ee70b845e428621a15bbe54ebdf22c9c2497565685c9af5017fcceb2b3b2a"
+    },
+    "index.html": {
+      "hash": "e66d18050fa0863f31a1da06ad8564aed7f09b3c7b9cd59e08ed56f3fecb024e",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d\\blobs\\e6\\e66d18050fa0863f31a1da06ad8564aed7f09b3c7b9cd59e08ed56f3fecb024e"
+    },
+    "meta.json": {
+      "hash": "b9177c77448f5aecd714daeb65bb84e3fa7f7d5c1e15c79ba98f4459e527d140",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d\\blobs\\b9\\b9177c77448f5aecd714daeb65bb84e3fa7f7d5c1e15c79ba98f4459e527d140"
+    },
+    "package.json": {
+      "hash": "6ba094ac5cd4a51f95de8718c3cfd67a3bf38d62f21e1a2e159f9ed1f571a7f8",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\715fd3a8-ef98-46fd-a7ec-bb7928eb6f8d\\blobs\\6b\\6ba094ac5cd4a51f95de8718c3cfd67a3bf38d62f21e1a2e159f9ed1f571a7f8"
+    }
+  },
+  "revisions": {},
+  "checks": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  }
+}

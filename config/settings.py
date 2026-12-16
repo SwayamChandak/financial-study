@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     llm_session_ttl_seconds: int = Field(default=43200, ge=60, le=604800)
 
     # Embeddings
-    embedding_model_name: str = Field(default="sentence-transformers/all-MiniLM-L12-v2")
+    embedding_model_name: str = Field(default="BAAI/bge-small-en-v1.5")
     embedding_normalize: bool = Field(default=True)
 
     # Qdrant vector store
