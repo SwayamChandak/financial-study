@@ -37,7 +37,7 @@ const dateTime = new Intl.DateTimeFormat('en-IN', {
 })
 const money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const chartColors = {
-  layout: { background: { type: ColorType.Solid, color: '#10151c' }, textColor: '#c4cfdb', attributionLogo: true },
+  layout: { background: { type: ColorType.Solid, color: '#10151c' }, textColor: '#c4cfdb', attributionLogo: true, fontFamily: '"IBM Plex Sans", system-ui, sans-serif' },
   grid: { vertLines: { color: '#1e2935' }, horzLines: { color: '#1e2935' } },
   rightPriceScale: { borderColor: '#344150' },
 }

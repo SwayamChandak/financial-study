@@ -11,6 +11,14 @@ import LLMSettings, { llmRequest } from './LLMSettings'
 import MarketPanel from './MarketPanel'
 import { normalizeMathDelimiters } from './markdown'
 import { chartLinksIn } from './chartConcepts'
+import { ArrowRightIcon, BookIcon, ChartIcon, CloseIcon, LogoMark, QuizIcon, SendIcon, SettingsIcon } from './icons'
+
+const STARTER_QUESTIONS = [
+  'What is a candlestick chart and how do I read it?',
+  'Explain support and resistance with an example.',
+  'What does the RSI indicator tell me?',
+  'How do stock exchanges like NSE and BSE work?',
+]
 
 function Message({ text, role, onSeeChart }) {
   if (role === 'bot') {
@@ -49,21 +57,36 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
   const [results, setResults] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [quizState, setQuizState] = useState(quiz)
-  const [retrying, setRetrying] = useState(false)
+  const [, setRetrying] = useState(false)
+  const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [])
+
+  useEffect(() => {
+    const onKey = e => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
 
   function handleSelect(qId, option) {
     if (results) return
     setAnswers(prev => ({ ...prev, [qId]: option }))
+    setNotice('')
   }
 
   async function handleSubmit() {
     if (submitting || results) return
     const unanswered = quizState.questions.filter(q => !answers[q.id])
     if (unanswered.length > 0) {
-      alert(`Please answer all questions before submitting. (${unanswered.length} unanswered)`)
+      setNotice(`Please answer all questions before submitting. ${unanswered.length} still unanswered.`)
       return
     }
     setSubmitting(true)
+    setNotice('')
     try {
       const res = await fetch('/api/quiz/submit', {
         method: 'POST',
@@ -77,7 +100,7 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
       const data = await res.json()
       setResults(data)
     } catch (err) {
-      alert('Error: ' + err.message)
+      setNotice('Error: ' + err.message)
     } finally {
       setSubmitting(false)
     }
@@ -88,6 +111,7 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
     setAnswers({})
     setResults(null)
     setSubmitting(false)
+    setNotice('')
     try {
       const res = await fetch('/api/quiz/generate', {
         method: 'POST',
@@ -101,7 +125,7 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
       const data = await res.json()
       setQuizState(data)
     } catch (err) {
-      alert('Error: ' + err.message)
+      setNotice('Error: ' + err.message)
     } finally {
       setRetrying(false)
     }
@@ -109,19 +133,15 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
 
   if (!quizState) return null
 
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = previousOverflow }
-  }, [])
+  const answeredCount = quizState.questions.filter(q => answers[q.id]).length
 
   return (
     <div className="quiz-backdrop" onClick={onClose}>
       <div className="quiz-overlay" role="dialog" aria-modal="true" aria-labelledby="quiz-title" onClick={e => e.stopPropagation()}>
         <div className="quiz-header">
           <h2 id="quiz-title">Knowledge Quiz</h2>
-          <span className="quiz-count">{quizState.total_questions} Questions</span>
-          <button className="quiz-close" onClick={onClose} aria-label="Close quiz">&times;</button>
+          <span className="quiz-count">{results ? `${quizState.total_questions} questions` : `${answeredCount} of ${quizState.total_questions} answered`}</span>
+          <button className="quiz-close" onClick={onClose} aria-label="Close quiz"><CloseIcon /></button>
         </div>
 
         {results && (
@@ -130,7 +150,7 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
               Score: {results.score} ({results.percentage}%)
             </span>
             <button className="teach-btn quiz-retry-btn" onClick={handleRetry}>
-              Retry Quiz
+              Try a new quiz
             </button>
           </div>
         )}
@@ -195,6 +215,8 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
           })}
         </div>
 
+        {notice && <p className="quiz-notice" role="alert">{notice}</p>}
+
         <div className="quiz-footer">
           {!results ? (
             <button
@@ -230,7 +252,9 @@ function App() {
   const [marketKey, setMarketKey] = useState(0)
   const [llmConfig, setLlmConfig] = useState(null)
   const [llmConfigError, setLlmConfigError] = useState('')
+  const [notice, setNotice] = useState('')
   const endRef = useRef(null)
+  const inputRef = useRef(null)
 
   function openChart(config) {
     setMarketConfig(config)
@@ -247,14 +271,16 @@ function App() {
   }, [])
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    endRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' })
+  }, [messages, loading])
 
-  async function sendQuery() {
-    const query = input.trim()
+  async function sendQuery(text) {
+    const query = (typeof text === 'string' ? text : input).trim()
     if (!query || loading) return
 
     setInput('')
+    setNotice('')
     setLoading(true)
     setMessages(prev => [...prev, { text: query, role: 'user' }])
 
@@ -276,12 +302,14 @@ function App() {
       setMessages(prev => [...prev, { text: 'Error: ' + err.message, role: 'error' }])
     } finally {
       setLoading(false)
+      inputRef.current?.focus()
     }
   }
 
   async function handleTeach(action) {
     if (teachLoading) return
     setTeachLoading(true)
+    setNotice('')
 
     try {
       const endpoint = action === 'start' ? '/api/teach/start' : '/api/teach/next'
@@ -318,6 +346,7 @@ function App() {
   async function handleTakeQuiz() {
     if (quizLoading) return
     setQuizLoading(true)
+    setNotice('')
     try {
       const res = await fetch('/api/quiz/generate', {
         method: 'POST',
@@ -331,84 +360,137 @@ function App() {
       const data = await res.json()
       setQuizData(data)
     } catch (err) {
-      alert('Error: ' + err.message)
+      setNotice('Could not start the quiz. ' + err.message)
     } finally {
       setQuizLoading(false)
     }
   }
 
   function handleKeyDown(e) {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
-      sendQuery()
-    }
+    if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return
+    e.preventDefault()
+    if (!e.repeat) sendQuery()
   }
+
+  const modelLabel = llmConfig?.selection
+    ? `${llmConfig.selection.provider}: ${llmConfig.selection.deployment || llmConfig.selection.model}`
+    : llmConfig ? `Defaults: ${llmConfig.defaults.chat} / ${llmConfig.defaults.study}`
+      : llmConfigError ? 'LLM settings unavailable' : 'Loading LLM settings...'
 
   return (
     <>
+      <a className="skip-link" href="#query-input">Skip to message box</a>
       <header>
-        <div className="dot" />
-        <h1>Financial Study</h1>
-        <span className="subtitle">— Chatbot</span>
+        <div className="brand">
+          <LogoMark />
+          <div className="brand-text">
+            <h1>Devraj Pant</h1>
+            <span className="subtitle">Your personal finance bro</span>
+          </div>
+        </div>
         <span className="llm-badge" title={llmConfigError || 'Saved selections expire; reopen settings to refresh.'}>
-          {llmConfig?.selection
-            ? `${llmConfig.selection.provider}: ${llmConfig.selection.deployment || llmConfig.selection.model}`
-            : llmConfig ? `Defaults: ${llmConfig.defaults.chat} / ${llmConfig.defaults.study}`
-              : llmConfigError ? 'LLM settings unavailable' : 'Loading LLM settings...'}
+          {modelLabel}
         </span>
-        <button className="teach-btn" onClick={() => setLlmSettingsOpen(true)}>LLM settings</button>
+        <button className="teach-btn icon-btn" onClick={() => setLlmSettingsOpen(true)} aria-label="LLM settings">
+          <SettingsIcon /><span>LLM settings</span>
+        </button>
       </header>
 
-      <div id="teach-bar">
-        <button
-          className="teach-btn restart"
-          onClick={() => handleTeach('start')}
-          disabled={teachLoading}
-        >
-          Restart Teaching
-        </button>
-        <button
-          className="teach-btn next"
-          onClick={() => handleTeach('next')}
-          disabled={teachLoading || teachDone}
-        >
-          {teachLoading ? 'Loading...' : 'Next Chapter'}
-        </button>
-        <button
-          className="teach-btn quiz-btn"
-          onClick={handleTakeQuiz}
-          disabled={quizLoading}
-        >
-          {quizLoading ? 'Generating...' : 'Take Quiz'}
-        </button>
-        <button className="teach-btn" onClick={() => openChart(null)}>Stock prices</button>
+      <nav id="teach-bar" aria-label="Study tools">
+        <div className="tool-group" role="group" aria-label="Learn">
+          <button
+            className="teach-btn restart icon-btn"
+            onClick={() => handleTeach('start')}
+            disabled={teachLoading}
+          >
+            <BookIcon /><span>{currentPos ? 'Restart teaching' : 'Start teaching'}</span>
+          </button>
+          <button
+            className="teach-btn next icon-btn"
+            onClick={() => handleTeach('next')}
+            disabled={teachLoading || teachDone}
+          >
+            <span>{teachLoading ? 'Loading...' : 'Next chapter'}</span><ArrowRightIcon />
+          </button>
+        </div>
+        <div className="tool-group" role="group" aria-label="Practice and explore">
+          <button
+            className="teach-btn quiz-btn icon-btn"
+            onClick={handleTakeQuiz}
+            disabled={quizLoading}
+          >
+            <QuizIcon /><span>{quizLoading ? 'Generating...' : 'Take quiz'}</span>
+          </button>
+          <button className="teach-btn market-btn icon-btn" onClick={() => openChart(null)}>
+            <ChartIcon /><span>Stock prices</span>
+          </button>
+        </div>
         {currentPos && (
           <span id="teach-pos">
             Module {currentPos.module}, Chapter {currentPos.chapter}
             {teachDone && ' — All done!'}
           </span>
         )}
-      </div>
+      </nav>
 
-      <div id="chat-container" aria-busy={loading}>
+      <main id="chat-container" aria-busy={loading}>
         {messages.length === 0 && (
-          <div className="empty-state">
-            Ask a question or use the teaching buttons above to read chapter summaries.
-          </div>
+          <section className="empty-state" aria-labelledby="welcome-title">
+            <LogoMark size={44} />
+            <h2 id="welcome-title">Devraj Pant, your personal finance bro</h2>
+            <p>I will walk you through how financial markets work one chapter at a time, then quiz you on it. Pick a place to start, or just ask me anything.</p>
+            <div className="starter-cards">
+              <button type="button" className="starter-card" onClick={() => handleTeach('start')} disabled={teachLoading}>
+                <BookIcon size={22} />
+                <strong>Start teaching</strong>
+                <span>Read chapter summaries in order.</span>
+              </button>
+              <button type="button" className="starter-card" onClick={handleTakeQuiz} disabled={quizLoading}>
+                <QuizIcon size={22} />
+                <strong>Take a quiz</strong>
+                <span>Check what you have studied.</span>
+              </button>
+              <button type="button" className="starter-card" onClick={() => openChart(null)}>
+                <ChartIcon size={22} />
+                <strong>Explore stock prices</strong>
+                <span>Live NSE and BSE charts.</span>
+              </button>
+            </div>
+            <p className="starter-label">Or try asking</p>
+            <div className="starter-chips">
+              {STARTER_QUESTIONS.map(question => (
+                <button key={question} type="button" className="chip" onClick={() => sendQuery(question)} disabled={loading}>
+                  {question}
+                </button>
+              ))}
+            </div>
+          </section>
         )}
         <div role="log" aria-live="polite" aria-relevant="additions" className="message-log">
           {messages.map((msg, i) => (
             <Message key={i} text={msg.text} role={msg.role} onSeeChart={openChart} />
           ))}
           {loading && (
-            <div className="message bot loading" role="status">Thinking<span className="loading-dots" aria-hidden="true">...</span></div>
+            <div className="message bot loading" role="status">
+              Thinking<span className="loading-dots" aria-hidden="true"><i /><i /><i /></span>
+            </div>
           )}
         </div>
         <div ref={endRef} />
-      </div>
+      </main>
+
+      {notice && (
+        <div className="notice" role="alert">
+          <span>{notice}</span>
+          <button type="button" className="notice-close" onClick={() => setNotice('')} aria-label="Dismiss message"><CloseIcon size={16} /></button>
+        </div>
+      )}
 
       <div id="input-area">
+        <label htmlFor="query-input" className="sr-only">Ask a question</label>
         <input
+          ref={inputRef}
           type="text"
           id="query-input"
           placeholder="Ask about financial markets, stocks, economics..."
@@ -416,10 +498,11 @@ function App() {
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={loading}
+          autoComplete="off"
           autoFocus
         />
-        <button id="send-btn" onClick={sendQuery} disabled={loading || !input.trim()}>
-          Send
+        <button id="send-btn" className="icon-btn" aria-label="Send message" onClick={() => sendQuery()} disabled={loading || !input.trim()}>
+          <span>Send</span><SendIcon />
         </button>
       </div>
 
