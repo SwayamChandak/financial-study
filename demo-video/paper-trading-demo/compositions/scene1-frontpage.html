@@ -1,0 +1,77 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #0b0d10;
+      color: #eef0f3;
+      font-family: Inter, sans-serif;
+      overflow: hidden;
+    }
+    #s1-shot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 953px;
+      overflow: hidden;
+    }
+    #s1-shot-in {
+      position: absolute;
+      inset: 0;
+    }
+    #s1-img {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 953px;
+      object-fit: cover;
+    }
+    #s1-band {
+      position: absolute;
+      left: 0;
+      top: 953px;
+      width: 1920px;
+      height: 127px;
+      padding: 0 120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #0b0d10;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    #s1-kicker {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.1em;
+      color: #facc15;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    #s1-title {
+      font-family: "Playfair Display", serif;
+      font-size: 56px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+  </style>
+  <div id="root" data-composition-id="scene1-frontpage" data-width="1920" data-height="1080">
+    <div id="s1-shot" class="clip" data-start="0" data-duration="3" data-track-index="1">
+      <div id="s1-shot-in">
+        <img id="s1-img" src="assets/frontpage.png" alt="" />
+      </div>
+    </div>
+    <div id="s1-band" class="clip" data-start="0" data-duration="3" data-track-index="2">
+      <div id="s1-kicker">New in Devraj Pant</div>
+      <div id="s1-title">Learn the chapter. Then trade it on paper.</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s1-img", { scale: 1 }, { scale: 1.03, duration: 3, ease: "none" }, 0);
+    tl.fromTo("#s1-kicker", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.5);
+    tl.fromTo("#s1-title", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.8);
+    window.__timelines["scene1-frontpage"] = tl;
+  </script>
+</template>

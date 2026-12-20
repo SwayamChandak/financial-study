@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { api } from './api'
 
-export async function llmRequest(path, options = {}) {
-  const res = await fetch(`/api/llm/${path}`, options)
-  const data = await res.json()
-  if (!res.ok) {
-    throw new Error(data.error || data.detail || `Request failed (${res.status})`)
-  }
-  return data
+export function llmRequest(path, options = {}) {
+  return api(`/api/llm/${path}`, options)
 }
 
 export default function LLMSettings({ onClose, onChange }) {

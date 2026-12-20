@@ -4,7 +4,7 @@ LangGraph workflows for PDF-based financial study, RAG chat, and quizzes.
 
 ## What It Does
 
-The ingestion command extracts and chunks financial-study PDFs, embeds them, and stores them in Qdrant. The study graph summarizes a chapter and advances Redis progress; the chat graph answers questions from chunks already marked as studied. A FastAPI app serves chat, quiz, and teaching endpoints to the included React UI. LangGraph CLI can serve the two compiled graphs independently of that FastAPI app.
+The ingestion command extracts and chunks financial-study PDFs, embeds them, and stores them in Qdrant. The study graph summarizes a chapter; the web app records it as completed for the signed-in learner, and the chat graph answers only from the chapters that learner has completed. Learners also get a virtual ₹10,00,000 paper-trading account whose features unlock chapter by chapter. A FastAPI app serves accounts, chat, quiz, teaching, market and trading endpoints to the included React UI. LangGraph CLI can serve the two compiled graphs independently of that FastAPI app (without accounts, using the shared Redis/Qdrant progress).
 
 ```mermaid
 %% Dashed arrows are conditional routes; labels are routing outcomes.
@@ -48,9 +48,11 @@ classDef last fill:#bfb6fc
 
 - PDF metadata extraction, chapter filtering, overlapping chunking, embeddings, and Qdrant indexing.
 - Study summaries with LLM quality/length validation and retry routing.
-- Guardrails and evidence-gated RAG over seen study chunks.
+- Guardrails and evidence-gated RAG over the chapters each learner has completed.
 - Quiz generation from completed chapters, Redis quiz caching, and answer grading.
-- FastAPI chat, quiz, and teach endpoints; React/Vite web client and interactive CLI.
+- Username and password accounts; per-learner progress, chat memory, quizzes and watchlist.
+- Paper trading with chapter-gated features and AI trade reviews (Modules 1 and 2).
+- FastAPI chat, quiz, teach, market and trading endpoints; React/Vite web client and interactive CLI.
 
 ## Prerequisites
 
@@ -130,13 +132,59 @@ collections so the previous collection remains available during verification.
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | No | Base URL default for a browser Ollama selection; legacy model selection still uses `LLM_*_MODEL_NAME` | `<Ollama URL>`, `<model>` |
 | `QUIZ_DEFAULT_COUNT`, `QUIZ_CACHE_TTL` | No | Declared settings; quiz code currently uses its own defaults/constants | `<integer>`, `<seconds>` |
 
-`DATABASE_URL` is used by Alembic and the shared stock watchlist. Compose configures
-its own database URL; local runs need a separately accessible PostgreSQL database.
+`DATABASE_URL` is used by Alembic, accounts, progress, the watchlist and paper trading.
+Compose configures its own database URL and runs `alembic upgrade head` before the
+backend starts; local runs need a separately accessible PostgreSQL database with
+migrations applied. `AUTH_SESSION_TTL_SECONDS` (default 7 days),
+`AUTH_LOGIN_MAX_FAILURES` (5) and `AUTH_LOGIN_WINDOW_SECONDS` (900) tune sign-in.
 See [`.env.example`](.env.example) for a secret-free template.
+
+### Accounts and progress
+
+Every `/api` route except `/api/auth/*` requires sign-in. Create an account with a
+username (3-32 letters, digits or underscores, case-insensitive) and a password of at
+least 8 characters. Passwords are stored as salted scrypt hashes; the browser holds an
+HttpOnly, SameSite=Lax `ds_session` cookie (Secure over HTTPS) whose SHA-256 digest is
+stored server-side. Failed sign-ins are throttled per username and address through
+Redis. There is no password reset or email verification.
+
+Each learner has their own teaching position, completed chapters (a chapter is
+completed when its study summary is delivered), chat memory (`chat:memory:<user id>`),
+quiz ownership and watchlist. Chat and quizzes use only the chapters the learner has
+completed; a new learner is asked to study first. The Qdrant `seen` flag is no longer
+used by the web app. Restarting teaching resets the position but keeps completions.
+
+### Paper trading
+
+Open **Paper trade** for a virtual ₹10,00,000 account. Features unlock when the
+matching chapter is completed (completing a later chapter implies earlier ones):
+
+| Feature | Unlocks after |
+| --- | --- |
+| Market orders and delivery (CNC) buy/sell, absolute and annualised returns | Module 1, Chapter 6 |
+| Nifty 50 benchmark comparison | Module 1, Chapter 7 |
+| Limit, SL and SL-M orders; order and trade books; modify/cancel; intraday (MIS) and short selling | Module 1, Chapter 9 |
+| Target price and reward-to-risk | Module 2, Chapter 18 |
+
+Futures, options, margin and leverage stay locked ("unlocks in a later module"), and
+brokerage, charges and corporate actions are not simulated. The API enforces every
+lock; `GET /api/trade/capabilities` reports the current state.
+
+Prices are Yahoo's delayed data. Market orders fill at the latest price; outside NSE
+hours (no holiday calendar: a stale quote counts as closed) they fill at the last
+close and are flagged. Limit and stop orders stay pending and are checked against
+price history (5- or 15-minute candles, daily for older orders) the next time the
+learner opens the app; there is no background worker. Intraday orders are accepted
+only while the market is open before 15:20 IST, open intraday positions are squared
+off at the 15:20 price, and short sales block 100% of their value in cash (no
+leverage). A closed position can be reviewed by the AI: it combines the trade's facts
+and chart context (trend, RSI, support/resistance, volume) with passages retrieved from
+all of Modules 1 and 2, and every cited chapter is validated against what was
+retrieved. It makes no claims about earnings or news.
 
 ### Stock prices
 
-Open **Stock prices** to search NSE or BSE, save stocks to the shared watchlist,
+Open **Stock prices** to search NSE or BSE, save stocks to your watchlist,
 and view intraday or historical prices as candlesticks or a line. The selected
 stock refreshes every five minutes while the panel is open; use **Refresh price**
 to refresh immediately. The price history is also available as a table.
@@ -184,14 +232,13 @@ Settings errors omit submitted inputs and raw provider exceptions. Browser
 session workflows and connection tests disable LangSmith tracing, including
 quiz worker calls; environment-only workflows keep their existing tracing policy.
 
-**Deployment limit:** this is still a trusted local application, not an
-authenticated multi-user product. The anonymous settings cookie isolates model
-credentials only; chat history, chapter progress, and studied material remain
-global. Restrict access to the server, use HTTPS and trusted network egress
-controls before remote deployment, and protect the Redis database and encryption
-key. Custom/Ollama endpoints are user-selected server-side destinations, not
-safe to expose to untrusted users. No account authorization or endpoint allowlist
-is provided by this feature.
+**Deployment limit:** accounts separate each learner's progress, chat history,
+watchlist and trades, but there is no email verification, password reset, or admin
+role. The settings cookie still isolates model credentials per browser, not per
+account. Use HTTPS and trusted network egress controls before remote deployment, and
+protect the Redis database and encryption key. Custom/Ollama endpoints are
+user-selected server-side destinations, not safe to expose to untrusted users; no
+endpoint allowlist is provided by this feature.
 
 ## Running
 
@@ -227,6 +274,7 @@ The result is the graph state, including `chatbot_response`; its content depends
 ## Project Structure
 
 ```text
+auth/                    Accounts, password hashing, cookie sessions, sign-in throttling
 config/                  Pydantic application settings
 data/                    Source financial-study PDFs
 docs/                    Architecture guide and generated graph diagram
@@ -237,8 +285,10 @@ frontend/static/          Built UI assets
 graph/                    Graph state, builders, and node functions
 ingestion/                PDF extraction, chunking, embeddings, and Qdrant
 infrastructure/database/ SQLAlchemy models and async session factory
-memory/                   Redis chat memory and progress
+learning/                 Per-learner teaching position and chapter completion
+memory/                   Redis chat memory (per learner) and CLI progress
 quiz/                     Quiz generation and grading
+trading/                  Paper-trading engine, chapter unlocks, and AI trade review
 llm/                      Provider selection, model factory, encrypted session credentials
 alembic/                  PostgreSQL migrations
 scripts/                  Graph diagram generator

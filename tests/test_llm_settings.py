@@ -28,6 +28,8 @@ from llm.credentials import CredentialStoreError, credential_store, resolve_sele
 from llm.providers import LLMConfigInput, LLMSelection, selection_from_input
 from quiz.quiz_service import QuizService
 
+pytestmark = pytest.mark.usefixtures("signed_in")
+
 TEST_KEY = "test-only-provider-secret-12345678"
 
 
@@ -41,12 +43,18 @@ def ignore(*args: object, **kwargs: object) -> None:
     return None
 
 
-def empty_memory(*, limit: int) -> str:
+def empty_memory(*, limit: int, user_id: str | None = None) -> str:
     return ""
 
 
-def seen_chunks(query: str, top_k: int) -> list[Document]:
+def seen_chunks(
+    query: str, top_k: int, *, chapters: list[tuple[int, int]]
+) -> list[Document]:
     return [Document(page_content="A bond is debt.")]
+
+
+async def one_completed_chapter(*args: object) -> list[tuple[int, int]]:
+    return [(1, 1)]
 
 
 def ok_model(*args: object, **kwargs: object) -> BaseChatModel:
@@ -55,6 +63,7 @@ def ok_model(*args: object, **kwargs: object) -> BaseChatModel:
 
 def no_question_chapters(
     completed: list[tuple[int, int]],
+    user_id: str | None = None,
 ) -> set[tuple[int, int]]:
     return set()
 
@@ -390,11 +399,8 @@ def test_two_chat_sessions_use_their_own_models(
         return model
 
     monkeypatch.setattr(chat_nodes, "get_chat_model", build_model)
-    monkeypatch.setattr(
-        chat_nodes,
-        "search_seen_chunks",
-        seen_chunks,
-    )
+    monkeypatch.setattr(chat_nodes, "search_chunks", seen_chunks)
+    monkeypatch.setattr(server, "completed_chapters", one_completed_chapter)
     monkeypatch.setattr("memory.memory_service.format_memory_for_prompt", empty_memory)
     monkeypatch.setattr("memory.memory_service.add_to_memory", ignore)
     with TestClient(server.app) as first, TestClient(server.app) as second:

@@ -45,26 +45,31 @@ from memory.progress import (
 
 def filter_by_memory(state: StudyState) -> StudyState:
     """
-    Read current module and chapter from Redis, pull every matching chunk
+    Read current module and chapter (from the state for signed-in learners,
+    otherwise from Redis), pull every matching chunk
     from Qdrant, and sum their character counts using the ``text_length``
     metadata field set by chunker.py.
 
     Returns updated state with:
       current_module, current_chapter, chunks, point_ids, total_chars
     """
-    module_exists, chapter_exists = keys_exist()
-    if not module_exists or not chapter_exists:
-        print(
-            f"[Node 1] Redis keys missing "
-            f"(module_exists={module_exists}, chapter_exists={chapter_exists}). "
-            "Initialising both to 1."
-        )
-        ensure_initialized()
+    if state.get("user_id"):
+        module_no = state["current_module"]
+        chapter_no = state["current_chapter"]
     else:
-        print("[Node 1] Redis keys found.")
+        module_exists, chapter_exists = keys_exist()
+        if not module_exists or not chapter_exists:
+            print(
+                f"[Node 1] Redis keys missing "
+                f"(module_exists={module_exists}, chapter_exists={chapter_exists}). "
+                "Initialising both to 1."
+            )
+            ensure_initialized()
+        else:
+            print("[Node 1] Redis keys found.")
 
-    module_no = get_current_module()
-    chapter_no = get_current_chapter()
+        module_no = get_current_module()
+        chapter_no = get_current_chapter()
 
     print(f"[Node 1] Fetching chunks for Module {module_no}, Chapter {chapter_no} …")
 
@@ -296,12 +301,14 @@ def update_progress(state: StudyState) -> StudyState:
         )
         return state
 
-    # Step 1 — mark chunks seen in Qdrant
-    print(
-        f"[Node 3] Marking {len(state['point_ids'])} chunks as seen "
-        f"for Module {current_module}, Chapter {current_chapter} …"
-    )
-    mark_chunks_seen(state["point_ids"], state["chunks"])
+    # Step 1 — mark chunks seen in Qdrant (shared CLI mode only)
+    shared_mode = not state.get("user_id")
+    if shared_mode:
+        print(
+            f"[Node 3] Marking {len(state['point_ids'])} chunks as seen "
+            f"for Module {current_module}, Chapter {current_chapter} …"
+        )
+        mark_chunks_seen(state["point_ids"], state["chunks"])
 
     # Step 2 — check if next chapter exists
     next_chapter_docs, _ = fetch_all_chunks(current_module, current_chapter + 1)
@@ -321,8 +328,9 @@ def update_progress(state: StudyState) -> StudyState:
             f"Advancing to Module {new_module}, Chapter {new_chapter}."
         )
 
-    # Step 3 — persist to Redis
-    set_current_module(new_module)
-    set_current_chapter(new_chapter)
+    # Step 3 — persist to Redis; signed-in learners are saved by the API route
+    if shared_mode:
+        set_current_module(new_module)
+        set_current_chapter(new_chapter)
 
     return {**state, "current_module": new_module, "current_chapter": new_chapter}

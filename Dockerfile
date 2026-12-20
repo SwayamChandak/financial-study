@@ -8,6 +8,7 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
+COPY auth/ auth/
 COPY config/ config/
 COPY alembic.ini ./
 COPY alembic/ alembic/
@@ -15,10 +16,12 @@ COPY frontend/*.py frontend/
 # The backend serves the API only; the frontend image owns the static UI.
 COPY graph/ graph/
 COPY ingestion/ ingestion/
+COPY learning/ learning/
 COPY infrastructure/ infrastructure/
 COPY llm/ llm/
 COPY memory/ memory/
 COPY quiz/ quiz/
+COPY trading/ trading/
 COPY main.py ./
 RUN useradd --create-home --uid 10001 app \
     && mkdir -p /app/data /home/app/.cache/huggingface \

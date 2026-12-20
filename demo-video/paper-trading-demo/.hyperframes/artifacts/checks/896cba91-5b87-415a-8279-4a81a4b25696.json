@@ -1,0 +1,195 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 6
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "duration": 28,
+    "samples": [
+      1.556,
+      4.667,
+      7.778,
+      10.889,
+      14,
+      17.111,
+      20.222,
+      23.333,
+      26.444,
+      27.967
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 0,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.556,
+      7.778,
+      14,
+      20.222,
+      26.444
+    ],
+    "checked": 30,
+    "passed": 30
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"Learn the chapter. Then trade it on paper.\" (8 words) is on screen 2.09 s (±0.01 s), under its 2.17 s floor: hold it about 0.5 s + 0.3 s a word (2.90 s here) before it leaves or changes; see references/motion.md.",
+        "text": "Learn the chapter. Then trade it on paper.",
+        "selector": "#s1-title",
+        "dataAttributes": {},
+        "sourceFile": "compositions/scene1-frontpage.html",
+        "bbox": {
+          "x": 120,
+          "y": 1006.16,
+          "width": 1039.38,
+          "height": 73.84000000000003
+        },
+        "time": 0.906,
+        "words": 8,
+        "seconds": 2.094,
+        "floorSeconds": 2.175,
+        "measured": [
+          {
+            "time": 0.625,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 0.75,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 0.875,
+            "opacity": 0.38,
+            "heightPx": 67
+          },
+          {
+            "time": 1,
+            "opacity": 0.8,
+            "heightPx": 74
+          },
+          {
+            "time": 1.125,
+            "opacity": 0.94,
+            "heightPx": 75
+          },
+          {
+            "time": 1.25,
+            "opacity": 0.99,
+            "heightPx": 75
+          },
+          {
+            "time": 1.375,
+            "opacity": 1,
+            "heightPx": 75
+          },
+          {
+            "time": 2.5,
+            "opacity": 1,
+            "heightPx": 75
+          },
+          {
+            "time": 2.625,
+            "opacity": 1,
+            "heightPx": 75
+          },
+          {
+            "time": 2.75,
+            "opacity": 1,
+            "heightPx": 75
+          },
+          {
+            "time": 2.875,
+            "opacity": 1,
+            "heightPx": 75
+          },
+          {
+            "time": 3,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 3.125,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 3.25,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 224
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

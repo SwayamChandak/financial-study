@@ -64,7 +64,7 @@ pythonVersion = "3.12"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"
-include = ["main.py", "config", "frontend", "graph", "ingestion", "infrastructure", "memory", "quiz", "llm", "tests"]
+include = ["main.py", "auth", "config", "frontend", "graph", "ingestion", "infrastructure", "learning", "memory", "quiz", "llm", "trading", "tests"]
 exclude = ["alembic", "frontend/static", "frontend/ui", ".venv"]
 
 [tool.pytest.ini_options]

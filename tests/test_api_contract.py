@@ -8,11 +8,14 @@ from runpy import run_path
 from types import ModuleType
 
 import pytest
+from conftest import UserSwitch
 from fastapi.testclient import TestClient
 
 from config.settings import settings
 from frontend import server
 from memory import memory_service
+
+pytestmark = pytest.mark.usefixtures("signed_in")
 
 client = TestClient(server.app)
 
@@ -26,7 +29,7 @@ def test_api_only_starts_without_static_directory(
 
     app = run_path(str(server_file))["app"]
     with TestClient(app) as api:
-        assert api.get("/api/llm/providers").status_code == 200
+        assert api.get("/openapi.json").status_code == 200
         assert api.get("/").status_code == 404
 
 
@@ -46,41 +49,23 @@ def test_static_mode_serves_ui_and_requires_directory(
     app = run_path(str(server_file))["app"]
     with TestClient(app) as web:
         assert web.get("/").text == "Local UI"
-        assert web.get("/api/llm/providers").status_code == 200
+        assert web.get("/openapi.json").status_code == 200
 
 
-def empty_memory_prompt(limit: int) -> str:
+def empty_memory_prompt(limit: int, user_id: str | None = None) -> str:
     return ""
 
 
-def ignore_memory(question: str, answer: str) -> None:
+def ignore_memory(question: str, answer: str, user_id: str | None = None) -> None:
     return None
-
-
-def ignore_progress(value: int) -> None:
-    return None
-
-
-def get_current_module() -> int:
-    return 2
-
-
-def get_current_chapter() -> int:
-    return 3
-
-
-def study_result(llm_session_id: str | None = None) -> dict[str, str]:
-    return {"summary": "Chapter summary"}
-
-
-def next_study_result(llm_session_id: str | None = None) -> dict[str, str]:
-    return {"summary": "Next chapter"}
 
 
 class FakeGraph:
     """Return a deterministic result for chat graph invocations."""
 
-    def invoke(self, state: dict[str, str]) -> dict[str, str]:
+    def invoke(self, state: dict[str, object]) -> dict[str, str]:
+        assert state["completed_chapters"] == []
+        assert state["user_id"]
         return {"chatbot_response": f"reply: {state['user_input']}"}
 
 
@@ -99,9 +84,15 @@ def test_chat_request_and_response_contract(monkeypatch: pytest.MonkeyPatch) -> 
 
 def test_quiz_generation_contract(monkeypatch: pytest.MonkeyPatch) -> None:
     async def generate_quiz(
-        *, count: int, llm_session_id: str | None = None,
+        *,
+        count: int,
+        llm_session_id: str | None = None,
+        user_id: str | None = None,
+        completed_chapters: list[tuple[int, int]] | None = None,
     ) -> dict[str, object]:
         assert count == 2
+        assert user_id
+        assert completed_chapters == []
         return {
             "quiz_id": "quiz-1",
             "created_at": "2026-01-01T00:00:00+00:00",
@@ -120,9 +111,12 @@ def test_quiz_generation_contract(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_quiz_submission_contract(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def submit_quiz(quiz_id: str, answers: dict[str, str]) -> dict[str, object]:
+    async def submit_quiz(
+        quiz_id: str, answers: dict[str, str], user_id: str | None = None,
+    ) -> dict[str, object]:
         assert quiz_id == "quiz-1"
         assert answers == {"1": "A"}
+        assert user_id
         return {
             "quiz_id": quiz_id,
             "score": "1/1",
@@ -146,33 +140,83 @@ def test_quiz_submission_contract(monkeypatch: pytest.MonkeyPatch) -> None:
     }
 
 
+def study_result(
+    llm_session_id: str | None, user_id: str, module: int, chapter: int,
+) -> dict[str, object]:
+    return {
+        "summary": f"Summary {module}.{chapter}",
+        "current_module": module,
+        "current_chapter": chapter + 1,
+    }
+
+
 def test_teach_start_contract(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("memory.progress.set_current_module", ignore_progress)
-    monkeypatch.setattr("memory.progress.set_current_chapter", ignore_progress)
     monkeypatch.setattr(server, "_run_study_graph", study_result)
 
     response = client.post("/api/teach/start")
 
     assert response.status_code == 200
     assert response.json() == {
-        "summary": "Chapter summary",
+        "summary": "Summary 1.1",
         "module": 1,
         "chapter": 1,
         "done": False,
     }
 
 
-def test_teach_next_contract(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("memory.progress.get_current_module", get_current_module)
-    monkeypatch.setattr("memory.progress.get_current_chapter", get_current_chapter)
-    monkeypatch.setattr(server, "_run_study_graph", next_study_result)
+def test_teach_next_follows_the_learners_own_position(
+    monkeypatch: pytest.MonkeyPatch, signed_in: UserSwitch,
+) -> None:
+    monkeypatch.setattr(server, "_run_study_graph", study_result)
+
+    client.post("/api/teach/start")
+    second = client.post("/api/teach/next")
+    assert second.json() == {
+        "summary": "Summary 1.2",
+        "module": 1,
+        "chapter": 2,
+        "done": False,
+    }
+    assert client.get("/api/teach/progress").json() == {
+        "module": 1,
+        "chapter": 3,
+        "completed": [[1, 1], [1, 2]],
+    }
+
+    signed_in.user = signed_in.other
+    assert client.get("/api/teach/progress").json() == {
+        "module": 1,
+        "chapter": 1,
+        "completed": [],
+    }
+    assert client.post("/api/teach/next").json()["chapter"] == 1
+
+
+def test_teach_with_no_material_records_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def empty(
+        llm_session_id: str | None, user_id: str, module: int, chapter: int,
+    ) -> dict[str, object]:
+        return {"summary": "", "current_module": module, "current_chapter": chapter}
+
+    monkeypatch.setattr(server, "_run_study_graph", empty)
 
     response = client.post("/api/teach/next")
 
-    assert response.status_code == 200
-    assert response.json() == {
-        "summary": "Next chapter",
-        "module": 2,
-        "chapter": 3,
-        "done": False,
-    }
+    assert response.json()["done"] is True
+    assert client.get("/api/teach/progress").json()["completed"] == []
+
+
+def test_restarting_teaching_keeps_completed_chapters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(server, "_run_study_graph", study_result)
+
+    client.post("/api/teach/start")
+    client.post("/api/teach/next")
+    client.post("/api/teach/start")
+
+    progress = client.get("/api/teach/progress").json()
+    assert progress["completed"] == [[1, 1], [1, 2]]
+    assert (progress["module"], progress["chapter"]) == (1, 2)

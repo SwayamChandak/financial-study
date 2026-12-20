@@ -23,7 +23,9 @@ def test_get_embedder_uses_configured_model_and_bge_query_prompt(
     monkeypatch.setattr(embedder.settings, "embedding_model_name", "BAAI/bge-small-en-v1.5")
     monkeypatch.setattr(embedder.settings, "embedding_normalize", True)
 
+    embedder._load.cache_clear()
     embedder.get_embedder()
+    embedder._load.cache_clear()
 
     assert captured["model_name"] == "BAAI/bge-small-en-v1.5"
     assert captured["encode_kwargs"] == {"normalize_embeddings": True}

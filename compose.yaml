@@ -35,7 +35,7 @@ services:
         - -c
         - >-
           import urllib.request, redis;
-          urllib.request.urlopen('http://127.0.0.1:8000/api/llm/providers', timeout=3).close();
+          urllib.request.urlopen('http://127.0.0.1:8000/openapi.json', timeout=3).close();
           urllib.request.urlopen('http://qdrant:6333/readyz', timeout=3).close();
           redis.Redis.from_url('redis://redis:6379/0', socket_timeout=3).ping()
       interval: 15s

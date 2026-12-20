@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Sequence
 from functools import lru_cache
 from hashlib import blake2b
 from typing import Any
@@ -19,9 +20,11 @@ from langchain_core.documents import Document
 from langchain_qdrant import QdrantVectorStore
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
+    Condition,
     Distance,
     FieldCondition,
     Filter,
+    MatchAny,
     MatchValue,
     Modifier,
     PointStruct,
@@ -223,18 +226,69 @@ def _document_key(document: Document) -> str:
 
 def search_seen_chunks(query: str, top_k: int = 5) -> list[Document]:
     """Return seen chunks ranked by dense retrieval and optional BM25 RRF."""
+    seen_filter = Filter(
+        must=[FieldCondition(key="metadata.seen", match=MatchValue(value=True))]
+    )
+    return _search(query, top_k, seen_filter)
+
+
+def chapters_filter(chapters: Sequence[tuple[int, int]]) -> Filter:
+    """Match chunks belonging to any of the given (module, chapter) pairs."""
+    return Filter(
+        should=[
+            Filter(
+                must=[
+                    FieldCondition(
+                        key="metadata.module_no", match=MatchValue(value=module_no)
+                    ),
+                    FieldCondition(
+                        key="metadata.chapter_no", match=MatchValue(value=chapter_no)
+                    ),
+                ]
+            )
+            for module_no, chapter_no in chapters
+        ]
+    )
+
+
+def search_chunks(
+    query: str,
+    top_k: int = 5,
+    *,
+    chapters: Sequence[tuple[int, int]] | None = None,
+    modules: Sequence[int] | None = None,
+) -> list[Document]:
+    """Search chunks restricted to given (module, chapter) pairs and/or modules.
+
+    ``chapters=[]`` means "nothing is allowed" and returns no results; ``None``
+    leaves that dimension unrestricted.
+    """
+    if chapters is not None and not chapters:
+        return []
+    conditions: list[Condition] = []
+    if modules is not None:
+        conditions.append(
+            FieldCondition(
+                key="metadata.module_no", match=MatchAny(any=list(modules))
+            )
+        )
+    if chapters is not None:
+        conditions.append(chapters_filter(chapters))
+    return _search(query, top_k, Filter(must=conditions) if conditions else None)
+
+
+def _search(
+    query: str, top_k: int, query_filter: Filter | None
+) -> list[Document]:
     if top_k <= 0:
         return []
 
     store = get_vector_store()
-    seen_filter = Filter(
-        must=[FieldCondition(key="metadata.seen", match=MatchValue(value=True))]
-    )
     candidate_count = max(top_k, settings.rag_candidate_k)
     dense_results = store.similarity_search_with_score(
         query=query,
         k=candidate_count,
-        filter=seen_filter,
+        filter=query_filter,
     )
     dense_documents = [document for document, _ in dense_results]
     if not settings.rag_hybrid:
@@ -250,7 +304,7 @@ def search_seen_chunks(query: str, top_k: int = 5) -> list[Document]:
         collection_name=settings.rag_sparse_collection,
         query=sparse_query,
         using=_SPARSE_VECTOR_NAME,
-        query_filter=seen_filter,
+        query_filter=query_filter,
         limit=candidate_count,
         with_payload=True,
     )

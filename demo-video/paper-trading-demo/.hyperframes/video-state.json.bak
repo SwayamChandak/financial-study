@@ -1,0 +1,680 @@
+{
+  "version": 1,
+  "historyId": "ae638131-f090-4a8a-a67d-492d0d1ac3f2",
+  "currentRevision": "cf8e98ed-d8b6-4bf4-8941-ab4f8bc0ffa4",
+  "pendingChanges": false,
+  "files": {
+    "AGENTS.md": {
+      "hash": "7aceedd0bf70429a92b51b3574c17287dd1fad5cf5f820bf4bf2807ba6f44fd8",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\7a\\7aceedd0bf70429a92b51b3574c17287dd1fad5cf5f820bf4bf2807ba6f44fd8"
+    },
+    "CLAUDE.md": {
+      "hash": "90a2f8510f7b1bd050abdcb843fd702e4618d17ee3209b92e0406c9c5330b1bc",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\90\\90a2f8510f7b1bd050abdcb843fd702e4618d17ee3209b92e0406c9c5330b1bc"
+    },
+    "assets/frontpage.png": {
+      "hash": "9a51595deaeeb6a4aeabf5405bd00c11c6b22cc5f65a3a17288990d543e9f9bf",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\9a\\9a51595deaeeb6a4aeabf5405bd00c11c6b22cc5f65a3a17288990d543e9f9bf"
+    },
+    "assets/paper-modal.png": {
+      "hash": "8794ebd678cfd4b9c29a7b7dcf1a08ca37dac061f914b3b9d5280e8e9421ad20",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\87\\8794ebd678cfd4b9c29a7b7dcf1a08ca37dac061f914b3b9d5280e8e9421ad20"
+    },
+    "compositions/scene1-frontpage.html": {
+      "hash": "6f5defa6e1ba3f29a7e2e6ae58a29139011048be85052ef258425c1e620a8040",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\6f\\6f5defa6e1ba3f29a7e2e6ae58a29139011048be85052ef258425c1e620a8040"
+    },
+    "compositions/scene2-buy.html": {
+      "hash": "ae220d91c0ad3bc5d9151f673a339b6e3985d37f5c86fd7463e185cf69d7ad32",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\ae\\ae220d91c0ad3bc5d9151f673a339b6e3985d37f5c86fd7463e185cf69d7ad32"
+    },
+    "compositions/scene3-orders.html": {
+      "hash": "a0ccafefac093cee76751f98263863d1d947e191efca0e708d8b9c1f6f701ee2",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\a0\\a0ccafefac093cee76751f98263863d1d947e191efca0e708d8b9c1f6f701ee2"
+    },
+    "compositions/scene4-locked.html": {
+      "hash": "6eb6cc6407955ebcef4c166b58131d43deb0b88583dd23a986865c3b649390fa",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\6e\\6eb6cc6407955ebcef4c166b58131d43deb0b88583dd23a986865c3b649390fa"
+    },
+    "compositions/scene5-end.html": {
+      "hash": "75844d90947d08f7d892f131c36b14a8e101b747c1ba1f216cf6e4877c7862a2",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\75\\75844d90947d08f7d892f131c36b14a8e101b747c1ba1f216cf6e4877c7862a2"
+    },
+    "hyperframes.json": {
+      "hash": "35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\35\\35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7"
+    },
+    "index.html": {
+      "hash": "1998078029a178a9e320cdcbe02f8a9a7d8e24e4c6ced8a56abb3a80d0809bc2",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\19\\1998078029a178a9e320cdcbe02f8a9a7d8e24e4c6ced8a56abb3a80d0809bc2"
+    },
+    "meta.json": {
+      "hash": "fa057b3c50141613bd1f5316df6ae9100fc1af9eee073e6850f43ab579a6b04c",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\fa\\fa057b3c50141613bd1f5316df6ae9100fc1af9eee073e6850f43ab579a6b04c"
+    },
+    "package.json": {
+      "hash": "317185ec9126ef973e9c78bd84e8834a405d3b23e1c6a920c1516b80707aae1b",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\31\\317185ec9126ef973e9c78bd84e8834a405d3b23e1c6a920c1516b80707aae1b"
+    },
+    "assets/paper-trade.mp4": {
+      "hash": "0f89794cd89cd3111ccd66928036debc29bbf65911095f61e65bd872c3a85ace",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\0f\\0f89794cd89cd3111ccd66928036debc29bbf65911095f61e65bd872c3a85ace"
+    },
+    "assets/tech-talk.mp3": {
+      "hash": "24385b335a778be18c5fbb6fbd6e02bf26b657c0e8cbd7592c42f969e8ab2913",
+      "content": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\24\\24385b335a778be18c5fbb6fbd6e02bf26b657c0e8cbd7592c42f969e8ab2913"
+    }
+  },
+  "revisions": {
+    "0e3a7300-f807-43e0-9858-45b103b1a6f7": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1797677478921,
+      "endedAt": 1797677478965,
+      "files": {
+        "compositions/scene1-frontpage.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\d5\\d5b6e22920716957f70e6130a7bd5fc7dab2f77338a55add5610a5f9b3a4cf10",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\6d\\6d52e17c6007caba56ca164f827a6e26df6a98b9e1d47de20a56dc44b6fb4776"
+        },
+        "compositions/scene2-buy.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\83\\83b31a5212e56cb0b10ab8cc3ee06b0bcbac635e3f417b0f44768b546b0ff879",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\59\\5902dd70104dd37c315120dbed80dbdf1ed63980f923ce51c570ed39453c600d"
+        },
+        "compositions/scene3-orders.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\a9\\a9f2259fb67dcd170bbce17f11c6e29c633721a5705b16612edfb2ae5837fabe",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\22\\228f7e29026d19555923f54b705d3df35143345b01f437601fdc9e08e4ae6b1b"
+        },
+        "compositions/scene4-locked.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\99\\992b0947deaa29ff0242821a5963f04cdc28079277894c898273bce30c8e7786",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\e2\\e2c38a1477c6a41ebd9aae11b3ad6845e58ee9ff9facecfcad6f62c287fb69e3"
+        },
+        "compositions/scene5-end.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\77\\775fabaa447504636fd1decfa42519c8426ecebaa48c5b1d8a82ca1410aa6d35",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\75\\75844d90947d08f7d892f131c36b14a8e101b747c1ba1f216cf6e4877c7862a2"
+        }
+      }
+    },
+    "c4afc29a-891b-4fe0-8320-f2e832c44add": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1797677693000,
+      "endedAt": 1797677693008,
+      "files": {
+        "compositions/scene4-locked.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\e2\\e2c38a1477c6a41ebd9aae11b3ad6845e58ee9ff9facecfcad6f62c287fb69e3",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\dc\\dc5e4c70d8c0c86ada849e664538d64ffa5f422bba0cc7d574c3dcecde2e406a"
+        }
+      }
+    },
+    "1a2cc97d-8072-460b-8af7-f0f39480bc1d": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1797679122269,
+      "endedAt": 1797679130742,
+      "files": {
+        "compositions/scene1-frontpage.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\6d\\6d52e17c6007caba56ca164f827a6e26df6a98b9e1d47de20a56dc44b6fb4776",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\6f\\6f5defa6e1ba3f29a7e2e6ae58a29139011048be85052ef258425c1e620a8040"
+        },
+        "compositions/scene4-locked.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\dc\\dc5e4c70d8c0c86ada849e664538d64ffa5f422bba0cc7d574c3dcecde2e406a",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\6e\\6eb6cc6407955ebcef4c166b58131d43deb0b88583dd23a986865c3b649390fa"
+        },
+        "index.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\19\\197e1a6e44c33c9692802959713ace315fb2ef9d7c09c10aacce24bb462f01b7",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\b0\\b07a5769d707783aa7ec0f137648f314cd8d4dc5e0acf330a02d1a7f5c75ed14"
+        }
+      }
+    },
+    "a6aefbd5-162c-4290-a179-b171ec66787c": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1797679802103,
+      "endedAt": 1797679804111,
+      "files": {
+        "compositions/scene2-buy.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\59\\5902dd70104dd37c315120dbed80dbdf1ed63980f923ce51c570ed39453c600d",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\ae\\ae220d91c0ad3bc5d9151f673a339b6e3985d37f5c86fd7463e185cf69d7ad32"
+        }
+      }
+    },
+    "2d9b0b4f-2431-49a9-89e5-1d4ccfcebc05": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1797679807870,
+      "endedAt": 1797679809886,
+      "files": {
+        "compositions/scene3-orders.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\22\\228f7e29026d19555923f54b705d3df35143345b01f437601fdc9e08e4ae6b1b",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\a0\\a0ccafefac093cee76751f98263863d1d947e191efca0e708d8b9c1f6f701ee2"
+        }
+      }
+    },
+    "19dfb52a-494c-4410-9086-895b4230816c": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1797679812131,
+      "endedAt": 1797679816556,
+      "files": {
+        "index.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\b0\\b07a5769d707783aa7ec0f137648f314cd8d4dc5e0acf330a02d1a7f5c75ed14",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\39\\39b2f8eb7fa1922ce4294779a59f05182ab2fe51091d15443e6a367d3c7520a5"
+        }
+      }
+    },
+    "f9fa72df-e7d6-4676-aaf9-1b191b4d83b7": {
+      "actor": {
+        "kind": "person",
+        "name": "You"
+      },
+      "targets": [
+        {
+          "file": "index.html",
+          "id": "scene5-end",
+          "hfId": "hf-l935",
+          "selector": "#scene5-end",
+          "name": "Scene5 End"
+        }
+      ],
+      "label": "Resize timeline clips",
+      "startedAt": 1797750320994,
+      "endedAt": 1797750321365,
+      "files": {
+        "index.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\39\\39b2f8eb7fa1922ce4294779a59f05182ab2fe51091d15443e6a367d3c7520a5",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\04\\042833e039b0d1934e9ae2e233672cb94d8068562b19da08b11327ee8d07acb4"
+        }
+      }
+    },
+    "cf8e98ed-d8b6-4bf4-8941-ab4f8bc0ffa4": {
+      "actor": {
+        "kind": "person",
+        "name": "You"
+      },
+      "targets": [
+        {
+          "file": "index.html",
+          "id": "scene3-orders",
+          "hfId": "hf-8hb1",
+          "selector": "#scene3-orders",
+          "name": "Scene3 Orders"
+        }
+      ],
+      "label": "Resize timeline clip",
+      "startedAt": 1797750324431,
+      "endedAt": 1797750324432,
+      "files": {
+        "index.html": {
+          "before": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\04\\042833e039b0d1934e9ae2e233672cb94d8068562b19da08b11327ee8d07acb4",
+          "after": "C:\\Users\\SwayamShivkumarChand\\.cache\\hyperframes\\history\\ae638131-f090-4a8a-a67d-492d0d1ac3f2\\blobs\\19\\1998078029a178a9e320cdcbe02f8a9a7d8e24e4c6ced8a56abb3a80d0809bc2"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": {
+      "revision": "19dfb52a-494c-4410-9086-895b4230816c",
+      "id": "eb6457a6-c8aa-4134-b678-9e2d250d96ef"
+    },
+    "revisions": {
+      "0e3a7300-f807-43e0-9858-45b103b1a6f7": [
+        {
+          "id": "9bd23d83-a653-45d6-8d1f-a31e8de0791a",
+          "scope": "project",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1797677493140,
+          "contentHash": "50ec709d7725d1e550f1a11ee9bbce96eddf1210357c4735f903c30a1764a681",
+          "revision": "0e3a7300-f807-43e0-9858-45b103b1a6f7",
+          "inputFingerprint": "449ad46a037e7f7c5bf524bde5030d6c760205ec1dd2b2502a380cde61adce17",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "44439e57-99b3-45fa-86e9-579318a0769d"
+        }
+      ],
+      "c4afc29a-891b-4fe0-8320-f2e832c44add": [
+        {
+          "id": "d96afbe2-a6e7-4324-8b08-54ae46d369fb",
+          "scope": "project",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": false,
+              "contrast": true,
+              "craft": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1797677719444,
+          "contentHash": "50ec709d7725d1e550f1a11ee9bbce96eddf1210357c4735f903c30a1764a681",
+          "revision": "c4afc29a-891b-4fe0-8320-f2e832c44add",
+          "inputFingerprint": "7c63474fcb92022967457b4ab1aabb70074d9b0418f9ed50d8907d8a882c3537",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "aa1bdfa2-01f1-442a-80f7-aba1df5c0dd4"
+        }
+      ],
+      "1a2cc97d-8072-460b-8af7-f0f39480bc1d": [
+        {
+          "id": "896cba91-5b87-415a-8279-4a81a4b25696",
+          "scope": "project",
+          "report": "C:\\Users\\SwayamShivkumarChand\\Desktop\\Swayam\\devraj pant\\financial-study\\demo-video\\paper-trading-demo\\.hyperframes\\artifacts\\checks\\896cba91-5b87-415a-8279-4a81a4b25696.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1797679158529,
+          "contentHash": "29d1bf55ad48a334f0e3828112ac58c409704e4b2f1bf04bf62b05c41f0b2c55",
+          "revision": "1a2cc97d-8072-460b-8af7-f0f39480bc1d",
+          "inputFingerprint": "f42c9c33a2598e75507c7a770b208d99b98b4a5784c2bc3550e86dacd59ceacd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ],
+      "19dfb52a-494c-4410-9086-895b4230816c": [
+        {
+          "id": "eb6457a6-c8aa-4134-b678-9e2d250d96ef",
+          "scope": "project",
+          "report": "C:\\Users\\SwayamShivkumarChand\\Desktop\\Swayam\\devraj pant\\financial-study\\demo-video\\paper-trading-demo\\.hyperframes\\artifacts\\checks\\eb6457a6-c8aa-4134-b678-9e2d250d96ef.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1797679838980,
+          "contentHash": "599cded94f6a4fcab96819e9d489ff542dff50147883217fd0762edf9973302c",
+          "revision": "19dfb52a-494c-4410-9086-895b4230816c",
+          "inputFingerprint": "d23c582ebd68a440c1d550f7e8ad079badf802294b6985847e77a2ae03bfe5e7",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": [
+      {
+        "id": "21970f9a-af40-492e-9a89-2aed29f6ac7f",
+        "scope": "project",
+        "report": "C:\\Users\\SwayamShivkumarChand\\Desktop\\Swayam\\devraj pant\\financial-study\\demo-video\\paper-trading-demo\\.hyperframes\\artifacts\\checks\\21970f9a-af40-492e-9a89-2aed29f6ac7f.json",
+        "metadata": {
+          "ok": true,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1797677411344,
+        "contentHash": "5f717f47c9733aab1c7c45b036febee128a1dac020239eef78d964c92a6a3eb0",
+        "revision": null,
+        "inputFingerprint": "c2e015354fe625bca133806c5dc2f4bda4f84a30251ae92012a7b8259a562380",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {
+      "0e3a7300-f807-43e0-9858-45b103b1a6f7": [
+        {
+          "scope": "full",
+          "id": "1308343a-bbc9-4d7a-b05e-573c79b7bd75-0",
+          "time": 0.5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797677520211,
+          "contentHash": "83a3addab0ccc5997cae218aef1c5377a9be2353cafbdc84287d176dc8c41da2",
+          "revision": "0e3a7300-f807-43e0-9858-45b103b1a6f7",
+          "inputFingerprint": "449ad46a037e7f7c5bf524bde5030d6c760205ec1dd2b2502a380cde61adce17",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "44439e57-99b3-45fa-86e9-579318a0769d"
+        },
+        {
+          "scope": "full",
+          "id": "1308343a-bbc9-4d7a-b05e-573c79b7bd75-1",
+          "time": 3.5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797677520211,
+          "contentHash": "261f69135067d8ca0b96dca1686ecd62f17cee5767ff912040a4a9c3ec05dd6f",
+          "revision": "0e3a7300-f807-43e0-9858-45b103b1a6f7",
+          "inputFingerprint": "449ad46a037e7f7c5bf524bde5030d6c760205ec1dd2b2502a380cde61adce17",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "44439e57-99b3-45fa-86e9-579318a0769d"
+        },
+        {
+          "scope": "full",
+          "id": "1308343a-bbc9-4d7a-b05e-573c79b7bd75-2",
+          "time": 6.5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797677520212,
+          "contentHash": "baa86f2e768cd1f862e5e1a1332d1fbf0a7609c146947037af505fd73e33670e",
+          "revision": "0e3a7300-f807-43e0-9858-45b103b1a6f7",
+          "inputFingerprint": "449ad46a037e7f7c5bf524bde5030d6c760205ec1dd2b2502a380cde61adce17",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "44439e57-99b3-45fa-86e9-579318a0769d"
+        },
+        {
+          "scope": "full",
+          "id": "1308343a-bbc9-4d7a-b05e-573c79b7bd75-3",
+          "time": 9.5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797677520212,
+          "contentHash": "3deef9f4539fa5a6c12bc35f5021edbe5f8371d903bc79fafdbb110b7b3429ec",
+          "revision": "0e3a7300-f807-43e0-9858-45b103b1a6f7",
+          "inputFingerprint": "449ad46a037e7f7c5bf524bde5030d6c760205ec1dd2b2502a380cde61adce17",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "44439e57-99b3-45fa-86e9-579318a0769d"
+        },
+        {
+          "scope": "full",
+          "id": "1308343a-bbc9-4d7a-b05e-573c79b7bd75-4",
+          "time": 12.5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797677520213,
+          "contentHash": "f72289398373266264b54ccfe3cdd00492584c02715dec8cf4f50b519d5f28d6",
+          "revision": "0e3a7300-f807-43e0-9858-45b103b1a6f7",
+          "inputFingerprint": "449ad46a037e7f7c5bf524bde5030d6c760205ec1dd2b2502a380cde61adce17",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "44439e57-99b3-45fa-86e9-579318a0769d"
+        },
+        {
+          "scope": "full",
+          "id": "1308343a-bbc9-4d7a-b05e-573c79b7bd75-5",
+          "time": 15.5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797677520213,
+          "contentHash": "f17412ffec467443c05bb9d26ab1e8cd0728d2c888ef41730cac81574f37c596",
+          "revision": "0e3a7300-f807-43e0-9858-45b103b1a6f7",
+          "inputFingerprint": "449ad46a037e7f7c5bf524bde5030d6c760205ec1dd2b2502a380cde61adce17",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "44439e57-99b3-45fa-86e9-579318a0769d"
+        },
+        {
+          "scope": "full",
+          "id": "1308343a-bbc9-4d7a-b05e-573c79b7bd75-6",
+          "time": 18.5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797677520214,
+          "contentHash": "dcbb61c5f519f2701472f8d23be33508c3165c6785034591e68a8a605027ed3d",
+          "revision": "0e3a7300-f807-43e0-9858-45b103b1a6f7",
+          "inputFingerprint": "449ad46a037e7f7c5bf524bde5030d6c760205ec1dd2b2502a380cde61adce17",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "44439e57-99b3-45fa-86e9-579318a0769d"
+        },
+        {
+          "scope": "full",
+          "id": "1308343a-bbc9-4d7a-b05e-573c79b7bd75-7",
+          "time": 21.5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797677520215,
+          "contentHash": "3f20b75002a0f933268b04c234b0b8b085c4291a433c33922ad4aec1d5e028c2",
+          "revision": "0e3a7300-f807-43e0-9858-45b103b1a6f7",
+          "inputFingerprint": "449ad46a037e7f7c5bf524bde5030d6c760205ec1dd2b2502a380cde61adce17",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "44439e57-99b3-45fa-86e9-579318a0769d"
+        },
+        {
+          "scope": "full",
+          "id": "1308343a-bbc9-4d7a-b05e-573c79b7bd75-8",
+          "time": 24.5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797677520216,
+          "contentHash": "ce930aec2fd0348745c92b90813e43a2d0c753302517923c1d89c42a62be0e21",
+          "revision": "0e3a7300-f807-43e0-9858-45b103b1a6f7",
+          "inputFingerprint": "449ad46a037e7f7c5bf524bde5030d6c760205ec1dd2b2502a380cde61adce17",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "44439e57-99b3-45fa-86e9-579318a0769d"
+        },
+        {
+          "scope": "full",
+          "id": "1308343a-bbc9-4d7a-b05e-573c79b7bd75-9",
+          "time": 28.5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797677520217,
+          "contentHash": "44c4239aa1215e61fa92ee69535eac183c1ce9ef9631afaf43de460e9593801d",
+          "revision": "0e3a7300-f807-43e0-9858-45b103b1a6f7",
+          "inputFingerprint": "449ad46a037e7f7c5bf524bde5030d6c760205ec1dd2b2502a380cde61adce17",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "44439e57-99b3-45fa-86e9-579318a0769d"
+        },
+        {
+          "scope": "full",
+          "id": "1308343a-bbc9-4d7a-b05e-573c79b7bd75-10",
+          "time": 29.75,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1797677520219,
+          "contentHash": "44c4239aa1215e61fa92ee69535eac183c1ce9ef9631afaf43de460e9593801d",
+          "revision": "0e3a7300-f807-43e0-9858-45b103b1a6f7",
+          "inputFingerprint": "449ad46a037e7f7c5bf524bde5030d6c760205ec1dd2b2502a380cde61adce17",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "44439e57-99b3-45fa-86e9-579318a0769d"
+        }
+      ]
+    },
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "aa1bdfa2-01f1-442a-80f7-aba1df5c0dd4",
+      "completedAt": 1797750029314,
+      "output": "C:\\Users\\SwayamShivkumarChand\\Desktop\\Swayam\\devraj pant\\financial-study\\demo-video\\paper-trading-demo\\renders\\paper-trading-demo.mp4",
+      "status": "completed",
+      "revision": "19dfb52a-494c-4410-9086-895b4230816c"
+    },
+    "retainedRevisions": [
+      "19dfb52a-494c-4410-9086-895b4230816c",
+      "1a2cc97d-8072-460b-8af7-f0f39480bc1d"
+    ]
+  },
+  "pendingArtifactCleanup": []
+}

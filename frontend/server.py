@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import sys
 import logging
 from pathlib import Path
@@ -19,18 +20,30 @@ from pydantic import BaseModel
 
 load_dotenv()
 
+from auth.deps import CurrentUser
+from auth.routes import router as auth_router
 from config.settings import settings, setup_langsmith
 from frontend.market import router as market_router
+from infrastructure.database.session import Session
+from learning.service import (
+    completed_chapters,
+    get_position,
+    record_completion,
+    set_position,
+)
 from llm.credentials import CredentialStoreError
 from llm.routes import router as llm_router, safe_validation_error, session_id
+from trading.routes import router as trade_router
 
 setup_langsmith()
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(title="Financial Study Chatbot")
+app.include_router(auth_router)
 app.include_router(llm_router)
 app.include_router(market_router)
+app.include_router(trade_router)
 app.add_exception_handler(RequestValidationError, safe_validation_error)
 logger = logging.getLogger(__name__)
 
@@ -52,22 +65,42 @@ class ChatResponse(BaseModel):
     response: str
 
 
-@app.post("/api/chat")
-def chat(req: ChatRequest, request: Request) -> ChatResponse:
+def _chat_sync(
+    query: str,
+    llm_session_id: str | None,
+    user_id: str,
+    completed: list[tuple[int, int]],
+) -> str:
     from graph.graph_builder import build_chat_graph
     from memory import memory_service
 
+    with tracing_context(enabled=False if llm_session_id else None):
+        memory_context = memory_service.format_memory_for_prompt(
+            limit=10, user_id=user_id
+        )
+        graph = build_chat_graph()
+        result = graph.invoke({
+            "user_input": query,
+            "memory_context": memory_context,
+            "llm_session_id": llm_session_id,
+            "user_id": user_id,
+            "completed_chapters": completed,
+        })
+        response_text = result.get("chatbot_response", "")
+        memory_service.add_to_memory(query, response_text, user_id=user_id)
+    return response_text
+
+
+@app.post("/api/chat")
+async def chat(
+    req: ChatRequest, request: Request, user: CurrentUser, session: Session,
+) -> ChatResponse:
+    completed = await completed_chapters(session, user.id)
+    await session.rollback()
     try:
-        with tracing_context(enabled=False if session_id(request) else None):
-            memory_context = memory_service.format_memory_for_prompt(limit=10)
-            graph = build_chat_graph()
-            result = graph.invoke({
-                "user_input": req.query,
-                "memory_context": memory_context,
-                "llm_session_id": session_id(request),
-            })
-            response_text = result.get("chatbot_response", "")
-            memory_service.add_to_memory(req.query, response_text)
+        response_text = await asyncio.to_thread(
+            _chat_sync, req.query, session_id(request), str(user.id), completed,
+        )
     except CredentialStoreError:
         raise
     except Exception:
@@ -101,38 +134,43 @@ class QuizSubmitResponse(BaseModel):
 
 @app.post("/api/quiz/generate", response_model=QuizGenerateResponse)
 async def quiz_generate(
-    req: QuizGenerateRequest, request: Request,
+    req: QuizGenerateRequest, request: Request, user: CurrentUser, session: Session,
 ) -> QuizGenerateResponse | JSONResponse:
     from quiz.quiz_service import quiz_service
 
+    completed = await completed_chapters(session, user.id)
+    await session.rollback()
     try:
         with tracing_context(enabled=False if session_id(request) else None):
             result = await quiz_service.generate_quiz(
-                count=req.count, llm_session_id=session_id(request),
+                count=req.count,
+                llm_session_id=session_id(request),
+                user_id=str(user.id),
+                completed_chapters=completed,
             )
         return QuizGenerateResponse.model_validate(result)
     except CredentialStoreError:
         raise
     except Exception:
         logger.warning("Quiz workflow failed; provider details suppressed.")
-        from fastapi.responses import JSONResponse
-
         return JSONResponse(
             status_code=400,
             content={"error": "Quiz generation failed. Check provider and study material."},
         )
 
 
-@app.post("/api/quiz/submit")
-async def quiz_submit(req: QuizSubmitRequest) -> QuizSubmitResponse:
+@app.post("/api/quiz/submit", response_model=QuizSubmitResponse)
+async def quiz_submit(
+    req: QuizSubmitRequest, user: CurrentUser,
+) -> QuizSubmitResponse | JSONResponse:
     from quiz.quiz_service import quiz_service
 
     try:
-        result = await quiz_service.submit_quiz(req.quiz_id, req.answers)
+        result = await quiz_service.submit_quiz(
+            req.quiz_id, req.answers, user_id=str(user.id),
+        )
         return QuizSubmitResponse(**result)
     except Exception as exc:
-        from fastapi.responses import JSONResponse
-
         return JSONResponse(
             status_code=404,
             content={"error": str(exc)},
@@ -146,14 +184,30 @@ class TeachResponse(BaseModel):
     done: bool
 
 
-def _run_study_graph(llm_session_id: str | None = None) -> dict:
-    """Run the full study graph and return the final state."""
+class ProgressResponse(BaseModel):
+    module: int
+    chapter: int
+    completed: list[tuple[int, int]]
+
+
+def _run_study_graph(
+    llm_session_id: str | None,
+    user_id: str,
+    module: int,
+    chapter: int,
+) -> dict:
+    """Run the study graph for one learner's position and return the final state."""
     from graph.graph_builder import build_study_graph
 
     graph = build_study_graph()
     try:
         with tracing_context(enabled=False if llm_session_id else None):
-            return graph.invoke({"llm_session_id": llm_session_id})
+            return graph.invoke({
+                "llm_session_id": llm_session_id,
+                "user_id": user_id,
+                "current_module": module,
+                "current_chapter": chapter,
+            })
     except CredentialStoreError:
         raise
     except Exception:
@@ -161,14 +215,44 @@ def _run_study_graph(llm_session_id: str | None = None) -> dict:
         raise HTTPException(502, "Study failed. Check provider and study material.") from None
 
 
+async def _teach(
+    request: Request, user: CurrentUser, session: Session, module: int, chapter: int,
+) -> dict:
+    # Release the pooled connection while the slow study graph runs.
+    await session.rollback()
+    result = await asyncio.to_thread(
+        _run_study_graph, session_id(request), str(user.id), module, chapter,
+    )
+    if result.get("summary", ""):
+        await record_completion(session, user.id, module, chapter)
+        await set_position(
+            session,
+            user.id,
+            result.get("current_module", module),
+            result.get("current_chapter", chapter),
+        )
+        await session.commit()
+    return result
+
+
+@app.get("/api/teach/progress")
+async def teach_progress(user: CurrentUser, session: Session) -> ProgressResponse:
+    module, chapter = await get_position(session, user.id)
+    return ProgressResponse(
+        module=module,
+        chapter=chapter,
+        completed=await completed_chapters(session, user.id),
+    )
+
+
 @app.post("/api/teach/start")
-def teach_start(request: Request) -> TeachResponse:
-    from memory.progress import set_current_chapter, set_current_module
+async def teach_start(
+    request: Request, user: CurrentUser, session: Session,
+) -> TeachResponse:
+    await set_position(session, user.id, 1, 1)
+    await session.commit()
 
-    set_current_module(1)
-    set_current_chapter(1)
-
-    result = _run_study_graph(session_id(request))
+    result = await _teach(request, user, session, 1, 1)
     summary = result.get("summary", "")
 
     return TeachResponse(
@@ -180,20 +264,19 @@ def teach_start(request: Request) -> TeachResponse:
 
 
 @app.post("/api/teach/next")
-def teach_next(request: Request) -> TeachResponse:
-    from memory.progress import get_current_chapter, get_current_module
+async def teach_next(
+    request: Request, user: CurrentUser, session: Session,
+) -> TeachResponse:
+    module, chapter = await get_position(session, user.id)
 
-    module = get_current_module()
-    chapter = get_current_chapter()
-
-    result = _run_study_graph(session_id(request))
+    result = await _teach(request, user, session, module, chapter)
     summary = result.get("summary", "")
 
     return TeachResponse(
         summary=summary or "No more chapters available — all study material has been covered.",
         module=module,
         chapter=chapter,
-        done=not result.get("summary", ""),
+        done=not summary,
     )
 
 

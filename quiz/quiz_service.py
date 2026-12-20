@@ -26,6 +26,7 @@ from qdrant_client.models import FieldCondition, Filter, MatchValue
 from langsmith import tracing_context  # pyright: ignore[reportUnknownVariableType]
 
 from config.settings import settings
+from ingestion.store import chapters_filter
 from llm.credentials import resolve_selection
 from llm.factory import get_chat_model
 from llm.providers import LLMSelection
@@ -127,6 +128,7 @@ class QuizService:
     def _get_user_question_chapters(
         self,
         completed: list[tuple[int, int]],
+        user_id: str | None = None,
     ) -> set[tuple[int, int]]:
         """Return the subset of *completed* chapters that match topics the
         user has asked questions about.
@@ -136,7 +138,7 @@ class QuizService:
         Qdrant content.  Chapters that appear in the search results are
         considered "user-asked-about" chapters.
         """
-        entries = memory_service.get_recent_memory(limit=100)
+        entries = memory_service.get_recent_memory(limit=100, user_id=user_id)
         questions = [
             e["question"]
             for e in entries
@@ -147,13 +149,17 @@ class QuizService:
             return set()
 
         client = QdrantClient(url=settings.qdrant_url)
-        seen_filter = Filter(
-            must=[
-                FieldCondition(
-                    key="metadata.seen",
-                    match=MatchValue(value=True),
-                )
-            ]
+        seen_filter = (
+            chapters_filter(completed)
+            if user_id
+            else Filter(
+                must=[
+                    FieldCondition(
+                        key="metadata.seen",
+                        match=MatchValue(value=True),
+                    )
+                ]
+            )
         )
 
         matched: set[tuple[int, int]] = set()
@@ -442,7 +448,11 @@ class QuizService:
     # ------------------------------------------------------------------
 
     async def generate_quiz(
-        self, count: int = 10, llm_session_id: str | None = None,
+        self,
+        count: int = 10,
+        llm_session_id: str | None = None,
+        user_id: str | None = None,
+        completed_chapters: list[tuple[int, int]] | None = None,
     ) -> dict[str, object]:
         """Generate, cache, and return a quiz.
 
@@ -451,20 +461,32 @@ class QuizService:
         """
         async with self._gen_lock:
             return await asyncio.to_thread(
-                self._generate_quiz_sync, count, llm_session_id,
+                self._generate_quiz_sync,
+                count,
+                llm_session_id,
+                user_id,
+                completed_chapters,
             )
 
     def _generate_quiz_sync(
-        self, count: int, llm_session_id: str | None = None,
+        self,
+        count: int,
+        llm_session_id: str | None = None,
+        user_id: str | None = None,
+        completed_chapters: list[tuple[int, int]] | None = None,
     ) -> dict[str, object]:
         selection = resolve_selection(llm_session_id)
-        completed = self._get_completed_chapters()
+        completed = (
+            sorted(completed_chapters)
+            if completed_chapters is not None
+            else self._get_completed_chapters()
+        )
         if not completed:
             raise QuizGenerationError(
                 "No completed chapters found — study some material first."
             )
 
-        question_chapters = self._get_user_question_chapters(completed)
+        question_chapters = self._get_user_question_chapters(completed, user_id)
         selected = self._select_chapters(completed, question_chapters, count)
 
         # Count how many questions per chapter
@@ -514,6 +536,7 @@ class QuizService:
 
         full_quiz = {
             "quiz_id": quiz_id,
+            "user_id": user_id,
             "created_at": created,
             "total_questions": len(all_questions),
             "questions": all_questions,
@@ -545,6 +568,7 @@ class QuizService:
         self,
         quiz_id: str,
         answers: dict[str, str],
+        user_id: str | None = None,
     ) -> dict[str, object]:
         """Grade a submitted quiz using the cached data.
 
@@ -552,6 +576,8 @@ class QuizService:
         explanations — no Qdrant or LLM calls are made.
         """
         full = await asyncio.to_thread(self.get_quiz, quiz_id)
+        if user_id is not None and full.get("user_id") != user_id:
+            raise QuizNotFoundError(f"Quiz {quiz_id} not found or has expired.")
         questions = full["questions"]
 
         results: list[dict] = []

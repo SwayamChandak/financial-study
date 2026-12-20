@@ -24,6 +24,13 @@ from config.settings import settings
 logger = logging.getLogger(__name__)
 
 MEMORY_KEY = "chat:memory"
+
+
+def memory_key(user_id: str | None) -> str:
+    """Return the Redis list key for one learner, or the shared CLI key."""
+    return f"{MEMORY_KEY}:{user_id}" if user_id else MEMORY_KEY
+
+
 MAX_MESSAGES_BEFORE_SUMMARY = 15
 KEEP_ON_SUMMARY = 10
 TTL_SECONDS = 30 * 24 * 60 * 60
@@ -96,7 +103,13 @@ class MemoryService:
     # ------------------------------------------------------------------
 
     @_ensure_connection
-    def add_to_memory(self, client: redis.Redis | None, question: str, answer: str) -> None:
+    def add_to_memory(
+        self,
+        client: redis.Redis | None,
+        question: str,
+        answer: str,
+        user_id: str | None = None,
+    ) -> None:
         """Append a question/answer pair to the conversation history.
 
         Args:
@@ -109,20 +122,26 @@ class MemoryService:
             return
 
         try:
+            key = memory_key(user_id)
             entry = self._serialize_entry(question, answer)
             pipe = client.pipeline()
-            pipe.lpush(MEMORY_KEY, entry)
-            pipe.expire(MEMORY_KEY, TTL_SECONDS)
+            pipe.lpush(key, entry)
+            pipe.expire(key, TTL_SECONDS)
             pipe.execute()
 
-            length = client.llen(MEMORY_KEY)
+            length = client.llen(key)
             if length > MAX_MESSAGES_BEFORE_SUMMARY:
-                self._summarize_memory(client)
+                self._summarize_memory(client, user_id)
         except redis.RedisError as exc:
             logger.error("Failed to add entry to memory: %s", exc)
 
     @_ensure_connection
-    def get_recent_memory(self, client: redis.Redis | None, limit: int = 10) -> list[dict]:
+    def get_recent_memory(
+        self,
+        client: redis.Redis | None,
+        limit: int = 10,
+        user_id: str | None = None,
+    ) -> list[dict]:
         """Return the *limit* most recent conversation turns.
 
         Results are returned oldest-first (chronological order).
@@ -139,7 +158,7 @@ class MemoryService:
             return []
 
         try:
-            raw_entries = client.lrange(MEMORY_KEY, 0, limit - 1)
+            raw_entries = client.lrange(memory_key(user_id), 0, limit - 1)
         except redis.RedisError as exc:
             logger.error("Failed to retrieve memory: %s", exc)
             return []
@@ -158,31 +177,37 @@ class MemoryService:
         return entries
 
     @_ensure_connection
-    def clear_memory(self, client: redis.Redis | None) -> None:
+    def clear_memory(
+        self, client: redis.Redis | None, user_id: str | None = None
+    ) -> None:
         """Delete the entire conversation history from Redis."""
         if client is None:
             logger.debug("Redis unavailable — skipping clear_memory")
             return
 
         try:
-            client.delete(MEMORY_KEY)
+            client.delete(memory_key(user_id))
             logger.info("Conversation memory cleared")
         except redis.RedisError as exc:
             logger.error("Failed to clear memory: %s", exc)
 
     @_ensure_connection
-    def get_memory_count(self, client: redis.Redis | None) -> int:
+    def get_memory_count(
+        self, client: redis.Redis | None, user_id: str | None = None
+    ) -> int:
         """Return the number of entries currently stored in memory."""
         if client is None:
             return 0
 
         try:
-            return client.llen(MEMORY_KEY)
+            return client.llen(memory_key(user_id))
         except redis.RedisError:
             logger.exception("Failed to get memory count")
             return 0
 
-    def format_memory_for_prompt(self, limit: int = 10) -> str:
+    def format_memory_for_prompt(
+        self, limit: int = 10, user_id: str | None = None
+    ) -> str:
         """Return memory formatted for a system prompt with long-term and medium-term sections.
 
         - **Long-term memory**: compressed summary of old exchanges (if summarisation has
@@ -198,7 +223,7 @@ class MemoryService:
         """
         # Retrieve extra entries so we can locate the summary entry even when
         # it sits alongside recent entries in the list.
-        entries = self.get_recent_memory(limit=limit + 5)
+        entries = self.get_recent_memory(limit=limit + 5, user_id=user_id)
         if not entries:
             return ""
 
@@ -237,7 +262,9 @@ class MemoryService:
     # ------------------------------------------------------------------
 
     @_ensure_connection
-    def _summarize_memory(self, client: redis.Redis | None) -> None:
+    def _summarize_memory(
+        self, client: redis.Redis | None, user_id: str | None = None
+    ) -> None:
         """Compress old entries into a single summary entry.
 
         Triggered automatically when the list exceeds ``MAX_MESSAGES_BEFORE_SUMMARY``.
@@ -250,8 +277,9 @@ class MemoryService:
         if client is None:
             return
 
+        key = memory_key(user_id)
         try:
-            all_entries = client.lrange(MEMORY_KEY, 0, -1)
+            all_entries = client.lrange(key, 0, -1)
         except redis.RedisError as exc:
             logger.error("Failed to read memory for summarisation: %s", exc)
             return
@@ -287,11 +315,11 @@ class MemoryService:
         # Medium-term entries are stored newest-first (matching LPUSH order).
         try:
             pipe = client.pipeline()
-            pipe.delete(MEMORY_KEY)
-            pipe.rpush(MEMORY_KEY, summary_entry)
+            pipe.delete(key)
+            pipe.rpush(key, summary_entry)
             for entry in reversed(to_keep):
-                pipe.rpush(MEMORY_KEY, entry)
-            pipe.expire(MEMORY_KEY, TTL_SECONDS)
+                pipe.rpush(key, entry)
+            pipe.expire(key, TTL_SECONDS)
             pipe.execute()
             logger.info("Memory summarised — %d older entries compressed", len(to_summarize))
         except redis.RedisError as exc:

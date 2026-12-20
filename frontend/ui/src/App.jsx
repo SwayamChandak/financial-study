@@ -8,10 +8,15 @@ import 'katex/dist/katex.min.css'
 import 'github-markdown-css/github-markdown-dark.css'
 import 'highlight.js/styles/github-dark.css'
 import LLMSettings, { llmRequest } from './LLMSettings'
+import { api } from './api'
+import { lastStudied } from './progress'
 import MarketPanel from './MarketPanel'
+import TradePanel from './TradePanel'
+import { trade } from './tradeApi'
+import { newlyUnlocked, unlockNotice, unlockedKeys } from './tradeMath'
 import { normalizeMathDelimiters } from './markdown'
 import { chartLinksIn } from './chartConcepts'
-import { ArrowRightIcon, BookIcon, ChartIcon, CloseIcon, LogoMark, QuizIcon, SendIcon, SettingsIcon } from './icons'
+import { ArrowRightIcon, BookIcon, ChartIcon, CloseIcon, LogOutIcon, LogoMark, QuizIcon, SendIcon, SettingsIcon, TradeIcon, UserIcon } from './icons'
 
 const STARTER_QUESTIONS = [
   'What is a candlestick chart and how do I read it?',
@@ -88,16 +93,10 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
     setSubmitting(true)
     setNotice('')
     try {
-      const res = await fetch('/api/quiz/submit', {
+      const data = await api('/api/quiz/submit', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ quiz_id: quizState.quiz_id, answers }),
+        body: { quiz_id: quizState.quiz_id, answers },
       })
-      if (!res.ok) {
-        const err = await res.text()
-        throw new Error(err || 'Submission failed')
-      }
-      const data = await res.json()
       setResults(data)
     } catch (err) {
       setNotice('Error: ' + err.message)
@@ -113,16 +112,7 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
     setSubmitting(false)
     setNotice('')
     try {
-      const res = await fetch('/api/quiz/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ count: 10 }),
-      })
-      if (!res.ok) {
-        const err = await res.text()
-        throw new Error(err || 'Generation failed')
-      }
-      const data = await res.json()
+      const data = await api('/api/quiz/generate', { method: 'POST', body: { count: 10 } })
       setQuizState(data)
     } catch (err) {
       setNotice('Error: ' + err.message)
@@ -237,7 +227,7 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
   )
 }
 
-function App() {
+function App({ username, signOut }) {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -250,10 +240,15 @@ function App() {
   const [marketOpen, setMarketOpen] = useState(false)
   const [marketConfig, setMarketConfig] = useState(null)
   const [marketKey, setMarketKey] = useState(0)
+  const [tradeOpen, setTradeOpen] = useState(false)
+  const [unlockMessage, setUnlockMessage] = useState('')
   const [llmConfig, setLlmConfig] = useState(null)
   const [llmConfigError, setLlmConfigError] = useState('')
   const [notice, setNotice] = useState('')
+  const [previousPos, setPreviousPos] = useState(null)
+  const [signingOut, setSigningOut] = useState(false)
   const endRef = useRef(null)
+  const knownUnlocks = useRef(null)
   const inputRef = useRef(null)
 
   function openChart(config) {
@@ -271,6 +266,29 @@ function App() {
   }, [])
 
   useEffect(() => {
+    let active = true
+    api('/api/teach/progress')
+      .then(progress => { if (active) setPreviousPos(lastStudied(progress.completed)) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
+
+  async function checkTradeUnlocks(announce) {
+    try {
+      const capabilities = await trade('/capabilities')
+      const fresh = announce ? newlyUnlocked(knownUnlocks.current, capabilities) : []
+      knownUnlocks.current = unlockedKeys(capabilities)
+      if (fresh.length) setUnlockMessage(unlockNotice(fresh))
+    } catch {
+      // The trade panel reports capability errors itself; a missed notice is harmless.
+    }
+  }
+
+  useEffect(() => {
+    checkTradeUnlocks(false)
+  }, [])
+
+  useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     endRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' })
   }, [messages, loading])
@@ -285,18 +303,7 @@ function App() {
     setMessages(prev => [...prev, { text: query, role: 'user' }])
 
     try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query }),
-      })
-
-      if (!res.ok) {
-        const errText = await res.text()
-        throw new Error(errText || `Request failed (${res.status})`)
-      }
-
-      const data = await res.json()
+      const data = await api('/api/chat', { method: 'POST', body: { query } })
       setMessages(prev => [...prev, { text: data.response, role: 'bot' }])
     } catch (err) {
       setMessages(prev => [...prev, { text: 'Error: ' + err.message, role: 'error' }])
@@ -313,14 +320,7 @@ function App() {
 
     try {
       const endpoint = action === 'start' ? '/api/teach/start' : '/api/teach/next'
-      const res = await fetch(endpoint, { method: 'POST' })
-
-      if (!res.ok) {
-        const errText = await res.text()
-        throw new Error(errText || `Request failed (${res.status})`)
-      }
-
-      const data = await res.json()
+      const data = await api(endpoint, { method: 'POST' })
 
       if (action === 'start') {
         setMessages([{
@@ -336,6 +336,7 @@ function App() {
 
       setCurrentPos({ module: data.module, chapter: data.chapter })
       setTeachDone(data.done)
+      checkTradeUnlocks(true)
     } catch (err) {
       setMessages(prev => [...prev, { text: 'Error: ' + err.message, role: 'error' }])
     } finally {
@@ -348,21 +349,23 @@ function App() {
     setQuizLoading(true)
     setNotice('')
     try {
-      const res = await fetch('/api/quiz/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ count: 10 }),
-      })
-      if (!res.ok) {
-        const err = await res.json()
-        throw new Error(err.error || `Request failed (${res.status})`)
-      }
-      const data = await res.json()
+      const data = await api('/api/quiz/generate', { method: 'POST', body: { count: 10 } })
       setQuizData(data)
     } catch (err) {
       setNotice('Could not start the quiz. ' + err.message)
     } finally {
       setQuizLoading(false)
+    }
+  }
+
+  async function handleSignOut() {
+    if (signingOut) return
+    setSigningOut(true)
+    try {
+      await signOut()
+    } catch (err) {
+      setNotice('Could not sign out. ' + err.message)
+      setSigningOut(false)
     }
   }
 
@@ -395,6 +398,21 @@ function App() {
         <button className="teach-btn icon-btn" onClick={() => setLlmSettingsOpen(true)} aria-label="LLM settings">
           <SettingsIcon /><span>LLM settings</span>
         </button>
+        <div className="account">
+          <span className="account-name" title={`Signed in as ${username}`}>
+            <UserIcon size={16} />
+            <span className="account-name-text">{username}</span>
+          </span>
+          <button
+            type="button"
+            className="teach-btn icon-btn account-signout"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            aria-label="Sign out"
+          >
+            <LogOutIcon /><span>Sign out</span>
+          </button>
+        </div>
       </header>
 
       <nav id="teach-bar" aria-label="Study tools">
@@ -425,11 +443,19 @@ function App() {
           <button className="teach-btn market-btn icon-btn" onClick={() => openChart(null)}>
             <ChartIcon /><span>Stock prices</span>
           </button>
+          <button className="teach-btn trade-open-btn icon-btn" onClick={() => setTradeOpen(true)}>
+            <TradeIcon /><span>Paper trade</span>
+          </button>
         </div>
         {currentPos && (
           <span id="teach-pos">
             Module {currentPos.module}, Chapter {currentPos.chapter}
             {teachDone && ' — All done!'}
+          </span>
+        )}
+        {!currentPos && previousPos && (
+          <span id="teach-pos">
+            Last studied: Module {previousPos.module}, Chapter {previousPos.chapter}
           </span>
         )}
       </nav>
@@ -487,6 +513,13 @@ function App() {
         </div>
       )}
 
+      {unlockMessage && (
+        <div className="notice notice-info" role="status">
+          <span>{unlockMessage}</span>
+          <button type="button" className="notice-close" onClick={() => setUnlockMessage('')} aria-label="Dismiss message"><CloseIcon size={16} /></button>
+        </div>
+      )}
+
       <div id="input-area">
         <label htmlFor="query-input" className="sr-only">Ask a question</label>
         <input
@@ -515,6 +548,7 @@ function App() {
       {llmSettingsOpen && (
         <LLMSettings onClose={() => setLlmSettingsOpen(false)} onChange={setLlmConfig} />
       )}
+      {tradeOpen && <TradePanel onClose={() => setTradeOpen(false)} />}
       {marketOpen && <MarketPanel key={marketKey} initialConfig={marketConfig} onClose={() => setMarketOpen(false)} />}
     </>
   )

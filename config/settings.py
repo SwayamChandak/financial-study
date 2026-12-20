@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     llm_key_encryption_key: SecretStr = Field(default=SecretStr(""))
     llm_session_ttl_seconds: int = Field(default=43200, ge=60, le=604800)
 
+    # Accounts
+    auth_session_ttl_seconds: int = Field(default=604800, ge=300, le=2592000)
+    auth_login_max_failures: int = Field(default=5, ge=1)
+    auth_login_window_seconds: int = Field(default=900, ge=60)
+
     # Embeddings
     embedding_model_name: str = Field(default="BAAI/bge-small-en-v1.5")
     embedding_normalize: bool = Field(default=True)

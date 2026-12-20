@@ -13,6 +13,10 @@ from typing_extensions import TypedDict
 
 class StudyState(TypedDict):
     llm_session_id: NotRequired[str | None]
+    # Present for signed-in learners: position and completed chapters come from
+    # the database instead of the shared Redis/Qdrant state used by the CLI.
+    user_id: NotRequired[str | None]
+    completed_chapters: NotRequired[list[tuple[int, int]]]
     # Study pipeline
     current_module: int
     current_chapter: int

@@ -4,16 +4,17 @@ from __future__ import annotations
 
 import logging
 from time import perf_counter
-from urllib.parse import urlsplit
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from langsmith import tracing_context  # pyright: ignore[reportUnknownVariableType]
 from pydantic import ValidationError
 
+from auth.deps import current_user
+from auth.origin import check_origin
 from config.settings import settings
 from llm.credentials import credential_store, resolve_selection, valid_session_id
 from llm.factory import get_chat_model
@@ -27,20 +28,13 @@ from llm.providers import (
 
 logger = logging.getLogger(__name__)
 COOKIE_NAME = "llm_sid"
-router = APIRouter(prefix="/api/llm", tags=["LLM settings"])
+router = APIRouter(
+    prefix="/api/llm", tags=["LLM settings"], dependencies=[Depends(current_user)]
+)
 
 
 def session_id(request: Request) -> str | None:
     return valid_session_id(request.cookies.get(COOKIE_NAME))
-
-
-def check_origin(request: Request) -> None:
-    origin = request.headers.get("origin")
-    expected = urlsplit(str(request.base_url))
-    if request.headers.get("sec-fetch-site") == "cross-site" or (
-        origin and urlsplit(origin)[:2] != expected[:2]
-    ):
-        raise HTTPException(403, "Cross-origin settings requests are not allowed.")
 
 
 def set_session_cookie(request: Request, response: Response, value: str) -> None:
@@ -61,6 +55,13 @@ async def safe_validation_error(
 ) -> Response:
     if not isinstance(exc, RequestValidationError):
         raise exc
+    if request.url.path.startswith("/api/auth/"):
+        # The default response echoes the submitted input, including passwords.
+        return JSONResponse(
+            status_code=422,
+            content={"error": "Check the username and password format."},
+            headers={"Cache-Control": "no-store"},
+        )
     if request.url.path.startswith("/api/llm/"):
         # FastAPI's default validation response includes the submitted input.
         return JSONResponse(

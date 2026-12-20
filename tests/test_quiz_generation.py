@@ -38,7 +38,7 @@ def test_generate_quiz_returns_fewer_when_material_is_short(
 ) -> None:
     service = QuizService()
     monkeypatch.setattr(service, "_get_completed_chapters", lambda: [(1, 1)])
-    monkeypatch.setattr(service, "_get_user_question_chapters", lambda _c: set())
+    monkeypatch.setattr(service, "_get_user_question_chapters", lambda _c, _u=None: set())
     monkeypatch.setattr(service, "_fetch_chapter_content", lambda _m, _c: "content")
     monkeypatch.setattr(qs, "resolve_selection", lambda _sid: None)
 

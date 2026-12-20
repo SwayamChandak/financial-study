@@ -9,13 +9,16 @@ from unittest.mock import Mock
 from urllib.parse import unquote
 
 import pytest
+from conftest import UserSwitch
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from frontend import market, server
+from infrastructure.database import session as database
 from infrastructure.database.base import Base
 from infrastructure.database.connection import create_session_factory
+from infrastructure.database.session import database_session
 
 START = 1_700_000_000
 DAY = 86400
@@ -77,7 +80,7 @@ MARKET = {
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
+def client(signed_in: UserSwitch) -> Iterator[TestClient]:
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
 
     async def create_tables() -> None:
@@ -91,10 +94,10 @@ def client() -> Iterator[TestClient]:
         async with factory() as session:
             yield session
 
-    server.app.dependency_overrides[market.database_session] = session_override
+    server.app.dependency_overrides[database_session] = session_override
     with TestClient(server.app) as http:
         yield http
-    server.app.dependency_overrides.pop(market.database_session, None)
+    server.app.dependency_overrides.pop(database_session, None)
     asyncio.run(engine.dispose())
 
 
@@ -118,13 +121,31 @@ def test_watchlist_add_list_remove_and_cross_origin(client: TestClient) -> None:
 
 
 def test_watchlist_reports_unavailable_database(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, signed_in: UserSwitch,
 ) -> None:
-    monkeypatch.setattr(market, "session_factory", Mock(side_effect=OSError("offline")))
+    server.app.dependency_overrides.pop(database_session, None)
+    monkeypatch.setattr(database, "session_factory", Mock(side_effect=OSError("offline")))
     with TestClient(server.app) as http:
         response = http.get("/api/market/watchlist")
     assert response.status_code == 503
-    assert response.json()["detail"] == "Watchlist database is unavailable."
+    assert response.json()["detail"] == "The database is unavailable."
+
+
+def test_watchlists_are_private_to_each_learner(
+    client: TestClient, signed_in: UserSwitch,
+) -> None:
+    path = "/api/market/watchlist/RELIANCE.NS"
+    assert client.put(path, json={"name": "Reliance"}).status_code == 204
+
+    signed_in.user = signed_in.other
+    assert client.get("/api/market/watchlist").json() == []
+    assert client.put(path, json={"name": "Reliance Industries"}).status_code == 204
+    assert client.delete(path).status_code == 204
+
+    signed_in.user = signed_in.primary
+    assert client.get("/api/market/watchlist").json() == [
+        {"symbol": "RELIANCE.NS", "name": "Reliance"}
+    ]
 
 
 def test_search_filters_to_indian_equities(

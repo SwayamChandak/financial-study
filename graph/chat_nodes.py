@@ -34,7 +34,7 @@ from graph.structured import (
     invoke_structured,
     relevant_chunks_fallback,
 )
-from ingestion.store import search_seen_chunks
+from ingestion.store import search_chunks, search_seen_chunks
 from llm.credentials import resolve_selection
 from llm.factory import get_chat_model
 
@@ -163,6 +163,17 @@ def rag_lookup_node(state: StudyState) -> StudyState:
     if not user_input:
         return {**state, "chatbot_response": "Please provide a question.", "evidence_found": False}
 
+    completed_chapters = state.get("completed_chapters")
+    if completed_chapters is not None and not completed_chapters:
+        return {
+            **state,
+            "chatbot_response": (
+                "You haven't studied any chapters yet. Press Start teaching, finish a "
+                "chapter, and I can answer from what you've learned."
+            ),
+            "evidence_found": False,
+        }
+
     llm = get_chat_model(resolve_selection(state.get("llm_session_id")))
     memory_context = state.get("memory_context", "")
 
@@ -190,7 +201,12 @@ def rag_lookup_node(state: StudyState) -> StudyState:
 
     # ── Step 2: search seen-only chunks ─────────────────────────────────
     search_query = state.get("rag_search_query") or standalone_query
-    results = search_seen_chunks(search_query, top_k=settings.rag_candidate_k)
+    if completed_chapters is None:
+        results = search_seen_chunks(search_query, top_k=settings.rag_candidate_k)
+    else:
+        results = search_chunks(
+            search_query, top_k=settings.rag_candidate_k, chapters=completed_chapters
+        )
 
     if not results:
         print("[RAG] No seen chunks found for the query.")

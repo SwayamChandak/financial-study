@@ -1,4 +1,4 @@
-"""NSE and BSE market data and shared watchlist endpoints."""
+"""NSE and BSE market data and per-learner watchlist endpoints."""
 
 from __future__ import annotations
 
@@ -9,8 +9,6 @@ import re
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import AsyncIterator
-from functools import lru_cache
 from http import HTTPStatus
 from typing import Annotated, Any, Literal
 from urllib.error import HTTPError, URLError
@@ -21,10 +19,10 @@ from urllib.request import urlopen
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.exc import IntegrityError
 
-from config.settings import settings
+from auth.deps import CurrentUser, current_user
+from auth.origin import check_origin
 from frontend.market_analysis import (
     align,
     beta,
@@ -38,15 +36,13 @@ from frontend.market_analysis import (
     sma_crosses,
     support_resistance,
 )
-from infrastructure.database.connection import (
-    create_database_engine,
-    create_session_factory,
-)
 from infrastructure.database.models import WatchlistStock
-from llm.routes import check_origin
+from infrastructure.database.session import Session
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/api/market", tags=["Market"])
+router = APIRouter(
+    prefix="/api/market", tags=["Market"], dependencies=[Depends(current_user)]
+)
 SYMBOL = re.compile(r"^[A-Z0-9][A-Z0-9&_-]{0,27}\.(NS|BO)$")
 INDEX_SYMBOLS = frozenset(
     {"^NSEI", "^BSESN", "^NSEBANK", "^CNXIT", "^CNXAUTO", "^CNXPHARMA", "^CNXFMCG"}
@@ -85,23 +81,6 @@ _chart_cache: OrderedDict[tuple[str, str, str], tuple[float, dict[str, Any]]] = 
     OrderedDict()
 )
 _key_locks: dict[tuple[str, str, str], threading.Lock] = {}
-
-
-@lru_cache(maxsize=1)
-def session_factory() -> async_sessionmaker[AsyncSession]:
-    return create_session_factory(create_database_engine(settings.database_url))
-
-
-async def database_session() -> AsyncIterator[AsyncSession]:
-    try:
-        async with session_factory()() as session:
-            yield session
-    except (SQLAlchemyError, OSError):
-        logger.exception("Watchlist database operation failed")
-        raise HTTPException(503, "Watchlist database is unavailable.") from None
-
-
-Session = Annotated[AsyncSession, Depends(database_session)]
 
 
 def valid_symbol(symbol: str) -> str:
@@ -451,33 +430,45 @@ class WatchlistInput(BaseModel):
 
 
 @router.get("/watchlist")
-async def list_watchlist(session: Session) -> list[dict[str, str]]:
+async def list_watchlist(session: Session, user: CurrentUser) -> list[dict[str, str]]:
     stocks = (
-        await session.scalars(select(WatchlistStock).order_by(WatchlistStock.symbol))
+        await session.scalars(
+            select(WatchlistStock)
+            .where(WatchlistStock.user_id == user.id)
+            .order_by(WatchlistStock.symbol)
+        )
     ).all()
     return [{"symbol": stock.symbol, "name": stock.name} for stock in stocks]
 
 
 @router.put("/watchlist/{symbol}", status_code=204)
 async def add_watchlist(
-    symbol: str, body: WatchlistInput, request: Request, session: Session
+    symbol: str,
+    body: WatchlistInput,
+    request: Request,
+    session: Session,
+    user: CurrentUser,
 ) -> None:
     check_origin(request)
     symbol = valid_symbol(symbol)
-    if await session.get(WatchlistStock, symbol) is None:
-        session.add(WatchlistStock(symbol=symbol, name=body.name.strip()))
+    if await session.get(WatchlistStock, (user.id, symbol)) is None:
+        session.add(
+            WatchlistStock(user_id=user.id, symbol=symbol, name=body.name.strip())
+        )
         try:
             await session.commit()
         except IntegrityError:
             await session.rollback()
-            if await session.get(WatchlistStock, symbol) is None:
+            if await session.get(WatchlistStock, (user.id, symbol)) is None:
                 raise
 
 
 @router.delete("/watchlist/{symbol}", status_code=204)
-async def remove_watchlist(symbol: str, request: Request, session: Session) -> None:
+async def remove_watchlist(
+    symbol: str, request: Request, session: Session, user: CurrentUser
+) -> None:
     check_origin(request)
-    stock = await session.get(WatchlistStock, valid_symbol(symbol))
+    stock = await session.get(WatchlistStock, (user.id, valid_symbol(symbol)))
     if stock is not None:
         await session.delete(stock)
         await session.commit()
