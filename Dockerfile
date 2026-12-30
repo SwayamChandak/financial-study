@@ -19,9 +19,11 @@ COPY ingestion/ ingestion/
 COPY learning/ learning/
 COPY infrastructure/ infrastructure/
 COPY llm/ llm/
+COPY mastery/ mastery/
 COPY memory/ memory/
 COPY quiz/ quiz/
 COPY trading/ trading/
+COPY data/concepts.json data/concepts.json
 COPY main.py ./
 RUN useradd --create-home --uid 10001 app \
     && mkdir -p /app/data /home/app/.cache/huggingface \

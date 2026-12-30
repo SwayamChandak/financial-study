@@ -56,6 +56,22 @@ services:
         condition: service_healthy
     restart: "no"
 
+  seed:
+    image: financial-study-backend:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["seed"]
+    command: ["python", "-m", "mastery.seed"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://financial_study:${POSTGRES_PASSWORD:?Set a URL-safe POSTGRES_PASSWORD in .env}@postgres:5432/financial_study
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+    restart: "no"
+
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped

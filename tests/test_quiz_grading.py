@@ -18,6 +18,9 @@ class GradedAnswer(TypedDict):
     is_correct: bool
     explanation: str
     source: str
+    concepts: list[str]
+    module_no: int | None
+    chapter_no: int | None
 
 
 class GradingResult(TypedDict):
@@ -41,6 +44,9 @@ async def test_submit_quiz_grades_answers_without_external_services(
                 "correct_answer": "A",
                 "explanation": "A bond is debt.",
                 "source": "Module 1, Chapter 1",
+                "concepts": ["Bond"],
+                "module_no": 1,
+                "chapter_no": 1,
             },
             {
                 "id": 2,
@@ -68,3 +74,9 @@ async def test_submit_quiz_grades_answers_without_external_services(
     assert result["results"][0]["is_correct"] is True
     assert result["results"][1]["is_correct"] is False
     assert result["results"][1]["correct_answer"] == "B"
+    assert result["results"][0]["concepts"] == ["Bond"]
+    assert result["results"][0]["module_no"] == 1
+    assert result["results"][0]["chapter_no"] == 1
+    # Untagged questions still grade, with no concepts and no chapter.
+    assert result["results"][1]["concepts"] == []
+    assert result["results"][1]["module_no"] is None

@@ -14,9 +14,11 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 import redis
 from langchain_core.language_models import BaseChatModel
@@ -30,12 +32,15 @@ from ingestion.store import chapters_filter
 from llm.credentials import resolve_selection
 from llm.factory import get_chat_model
 from llm.providers import LLMSelection
+from mastery.text import normalise_question
 from memory import memory_service
 
 logger = logging.getLogger(__name__)
 
 CACHE_TTL = 3600
 _MAX_CHUNKS_PER_CHAPTER = 5
+_MAX_SCROLLED_CHUNKS = 200
+_FOCUS_CHUNKS = 3
 _MAX_CONSECUTIVE_BATCH_FAILURES = 3
 _CHAPTER_CONTENT_LIMIT = 3500
 
@@ -245,23 +250,31 @@ class QuizService:
     # MCQ generation — one LLM call per unique chapter
     # ------------------------------------------------------------------
 
-    def _generate_for_chapter(
+    def _generate_for_chapter(  # noqa: PLR0913
         self,
         module_no: int,
         chapter_no: int,
         question_count: int,
         selection: LLMSelection | None = None,
+        concepts: list[str] | None = None,
+        focus: str | None = None,
     ) -> list[dict]:
         """Generate *question_count* distinct MCQs from the chapter's Qdrant content.
 
         Batches of 2 are requested sequentially to avoid hitting output token
         limits. Each batch is told about questions already generated for this
-        chapter, and any duplicate it still returns is dropped.
+        chapter, and any duplicate it still returns is dropped. When *concepts*
+        is given, each question is tagged with 1-2 of them; *focus* forces a
+        specific concept.
         """
         if question_count < 1:
             return []
 
-        content = self._fetch_chapter_content(module_no, chapter_no)
+        content = (
+            self._fetch_chapter_content(module_no, chapter_no, focus)
+            if focus
+            else self._fetch_chapter_content(module_no, chapter_no)
+        )
         if not content.strip():
             print(
                 f"[Quiz] Empty content for Module {module_no}, Chapter {chapter_no} — skipping"
@@ -283,6 +296,8 @@ class QuizService:
                 content,
                 selection,
                 existing=[str(q.get("question", "")) for q in all_questions],
+                concepts=concepts,
+                focus=focus,
             )
             fresh: list[dict] = []
             for q in batch_result:
@@ -308,6 +323,9 @@ class QuizService:
             print(
                 f"[Quiz] Only {len(all_questions)}/{question_count} distinct questions for M{module_no} Ch{chapter_no}"
             )
+        for question in all_questions:
+            question["module_no"] = module_no
+            question["chapter_no"] = chapter_no
         return all_questions
 
     def _generate_batch(
@@ -318,6 +336,8 @@ class QuizService:
         content: str,
         selection: LLMSelection | None = None,
         existing: list[str] | None = None,
+        concepts: list[str] | None = None,
+        focus: str | None = None,
     ) -> list[dict]:
         """Generate *batch_size* questions in a single LLM call."""
         if batch_size < 1:
@@ -337,6 +357,22 @@ class QuizService:
                 f"{listed}\n"
             )
 
+        concept_block = ""
+        concept_example = ""
+        if concepts:
+            listed_concepts = "\n".join(f"- {name}" for name in concepts)
+            concept_block = (
+                '7. Include a "concepts" field: a JSON array with 1 or 2 names copied '
+                "exactly from this list, naming what the question tests. Never invent "
+                f"names:\n{listed_concepts}\n"
+            )
+            if focus:
+                concept_block += (
+                    f'8. Every question must test the concept "{focus}" and list it '
+                    'first in "concepts".\n'
+                )
+            concept_example = f'    "concepts": ["{concepts[0]}"],\n'
+
         prompt = (
             f"You are a quiz generator for financial education. Based strictly on the "
             f"study material below (Module {module_no}, Chapter {chapter_no}), generate "
@@ -349,7 +385,7 @@ class QuizService:
             f"3. One option is correct; the other three are plausible distractors.\n"
             f"4. Include a brief explanation of why the correct answer is right.\n"
             f'5. Include a "source" field with the value "Module {module_no}, Chapter {chapter_no}".\n'
-            f"{avoid_block}\n"
+            f"{avoid_block}{concept_block}\n"
             f"IMPORTANT — Output ONLY a valid JSON array. Each question must be an object "
             f"wrapped in {{curly braces}}, NOT in [square brackets].\n\n"
             f"Correct example:\n"
@@ -359,6 +395,7 @@ class QuizService:
             f'    "options": {{"A": "...", "B": "...", "C": "...", "D": "..."}},\n'
             f'    "correct_answer": "A",\n'
             f'    "explanation": "...",\n'
+            f"{concept_example}"
             f'    "source": "Module {module_no}, Chapter {chapter_no}"\n'
             f"  }}\n"
             f"]\n\n"
@@ -394,7 +431,13 @@ class QuizService:
                     f"[Quiz] LLM did not return a list — got {type(questions).__name__}"
                 )
                 return []
-            return questions[:batch_size]
+            kept = [q for q in questions[:batch_size] if isinstance(q, dict)]
+            if concepts:
+                for question in kept:
+                    question["concepts"] = _clean_concepts(
+                        question.get("concepts"), concepts, focus
+                    )
+            return kept
         except Exception as exc:
             logger.error(
                 "LLM quiz generation failed for M%s Ch%s: %s",
@@ -405,8 +448,15 @@ class QuizService:
             return []
 
     @staticmethod
-    def _fetch_chapter_content(module_no: int, chapter_no: int) -> str:
-        """Concatenate and truncate chunks for the given chapter."""
+    def _fetch_chapter_content(
+        module_no: int, chapter_no: int, focus: str | None = None
+    ) -> str:
+        """Concatenate and truncate chunks for the given chapter.
+
+        With *focus*, read the whole chapter and keep the chunks that discuss that
+        concept, so later parts of a long chapter can still be quizzed.
+        """
+        limit = _MAX_SCROLLED_CHUNKS if focus else _MAX_CHUNKS_PER_CHAPTER
         client = QdrantClient(url=settings.qdrant_url)
         scroll_filter = Filter(
             must=[
@@ -422,7 +472,7 @@ class QuizService:
         texts: list[str] = []
         offset: Any = None
 
-        while len(texts) < _MAX_CHUNKS_PER_CHAPTER:
+        while len(texts) < limit:
             records, next_offset = client.scroll(
                 collection_name=settings.qdrant_collection,
                 scroll_filter=scroll_filter,
@@ -434,12 +484,14 @@ class QuizService:
             for record in records:
                 payload = record.payload or {}
                 texts.append(payload.get("page_content", ""))
-                if len(texts) >= _MAX_CHUNKS_PER_CHAPTER:
+                if len(texts) >= limit:
                     break
             if next_offset is None:
                 break
             offset = next_offset
 
+        if focus:
+            texts = _chunks_about(texts, focus)
         combined = "\n\n".join(texts)
         return combined[:_CHAPTER_CONTENT_LIMIT]
 
@@ -453,6 +505,7 @@ class QuizService:
         llm_session_id: str | None = None,
         user_id: str | None = None,
         completed_chapters: list[tuple[int, int]] | None = None,
+        concepts_by_chapter: dict[tuple[int, int], list[str]] | None = None,
     ) -> dict[str, object]:
         """Generate, cache, and return a quiz.
 
@@ -466,7 +519,50 @@ class QuizService:
                 llm_session_id,
                 user_id,
                 completed_chapters,
+                concepts_by_chapter,
             )
+
+    async def generate_for_concepts(
+        self,
+        targets: list[tuple[int, int, str]],
+        concepts_by_chapter: dict[tuple[int, int], list[str]],
+        llm_session_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Generate one question per (module, chapter, concept) target.
+
+        Questions come back with answers and a ``concepts`` list that starts with
+        the target concept. Targets that fail to generate are simply missing.
+        """
+        async with self._gen_lock:
+            return await asyncio.to_thread(
+                self._generate_for_concepts_sync,
+                targets,
+                concepts_by_chapter,
+                llm_session_id,
+            )
+
+    def _generate_for_concepts_sync(
+        self,
+        targets: list[tuple[int, int, str]],
+        concepts_by_chapter: dict[tuple[int, int], list[str]],
+        llm_session_id: str | None,
+    ) -> list[dict[str, Any]]:
+        selection = resolve_selection(llm_session_id)
+
+        def one(target: tuple[int, int, str]) -> list[dict]:
+            module_no, chapter_no, name = target
+            return self._generate_for_chapter(
+                module_no,
+                chapter_no,
+                1,
+                selection,
+                concepts=concepts_by_chapter.get((module_no, chapter_no), [name]),
+                focus=name,
+            )
+
+        with ThreadPoolExecutor(max_workers=min(5, len(targets) or 1)) as pool:
+            batches = list(pool.map(one, targets))
+        return cast("list[dict[str, Any]]", [q for batch in batches for q in batch])
 
     def _generate_quiz_sync(
         self,
@@ -474,6 +570,7 @@ class QuizService:
         llm_session_id: str | None = None,
         user_id: str | None = None,
         completed_chapters: list[tuple[int, int]] | None = None,
+        concepts_by_chapter: dict[tuple[int, int], list[str]] | None = None,
     ) -> dict[str, object]:
         selection = resolve_selection(llm_session_id)
         completed = (
@@ -499,7 +596,14 @@ class QuizService:
 
         with ThreadPoolExecutor(max_workers=min(5, len(per_chapter) or 1)) as pool:
             fut_map = {
-                pool.submit(self._generate_for_chapter, m, c, n, selection): (m, c)
+                pool.submit(
+                    self._generate_for_chapter,
+                    m,
+                    c,
+                    n,
+                    selection,
+                    concepts=(concepts_by_chapter or {}).get((m, c)),
+                ): (m, c)
                 for (m, c), n in per_chapter.items()
             }
             raw_questions: list[dict] = []
@@ -602,6 +706,9 @@ class QuizService:
                     "is_correct": is_correct,
                     "explanation": q.get("explanation", ""),
                     "source": q.get("source", ""),
+                    "concepts": q.get("concepts", []),
+                    "module_no": q.get("module_no"),
+                    "chapter_no": q.get("chapter_no"),
                 }
             )
 
@@ -633,9 +740,45 @@ def _pick_with_repeats(picks: list[tuple[int, int]], n: int) -> list[tuple[int, 
     return [picks[i % len(picks)] for i in range(n)]
 
 
-def _normalise_question(text: str) -> str:
-    """Lowercase and strip punctuation/whitespace for duplicate detection."""
-    return " ".join("".join(ch for ch in text.lower() if ch.isalnum() or ch.isspace()).split())
+_normalise_question = normalise_question
+
+
+def _chunks_about(texts: list[str], focus: str) -> list[str]:
+    """Pick the chunks that discuss *focus*, in reading order.
+
+    Falls back to the opening chunks when nothing mentions the concept.
+    """
+    phrase = focus.lower()
+    words = {w for w in re.split(r"[^a-z0-9]+", phrase) if len(w) > 2}
+
+    def score(text: str) -> int:
+        lowered = text.lower()
+        tokens = set(re.split(r"[^a-z0-9]+", lowered))
+        return lowered.count(phrase) * 3 + len(words & tokens)
+
+    ranked = sorted(range(len(texts)), key=lambda i: score(texts[i]), reverse=True)
+    best = sorted(i for i in ranked[:_FOCUS_CHUNKS] if score(texts[i]) > 0)
+    if not best:
+        return texts[:_MAX_CHUNKS_PER_CHAPTER]
+    return [texts[i] for i in best]
+
+
+def _clean_concepts(raw: object, allowed: list[str], focus: str | None) -> list[str]:
+    """Keep at most two LLM-chosen concepts that exist in *allowed*.
+
+    The *focus* concept, when given, is always first so targeted questions are
+    tracked against the concept they were generated for.
+    """
+    by_key = {name.lower(): name for name in allowed}
+    picked: list[str] = []
+    if isinstance(raw, list):
+        for item in raw:
+            name = by_key.get(str(item).strip().lower())
+            if name and name not in picked:
+                picked.append(name)
+    if focus:
+        picked = [focus] + [name for name in picked if name != focus]
+    return picked[:2]
 
 
 def _extract_json_array(text: str) -> list | None:

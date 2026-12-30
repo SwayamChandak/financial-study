@@ -3,7 +3,9 @@ from __future__ import annotations
 import asyncio
 import sys
 import logging
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any, cast
 
 project_root = Path(__file__).resolve().parent.parent
 if str(project_root) not in sys.path:
@@ -33,6 +35,8 @@ from learning.service import (
 )
 from llm.credentials import CredentialStoreError
 from llm.routes import router as llm_router, safe_validation_error, session_id
+from mastery import service as mastery_service
+from mastery.routes import router as mastery_router
 from trading.routes import router as trade_router
 
 setup_langsmith()
@@ -44,6 +48,7 @@ app.include_router(auth_router)
 app.include_router(llm_router)
 app.include_router(market_router)
 app.include_router(trade_router)
+app.include_router(mastery_router)
 app.add_exception_handler(RequestValidationError, safe_validation_error)
 logger = logging.getLogger(__name__)
 
@@ -139,6 +144,7 @@ async def quiz_generate(
     from quiz.quiz_service import quiz_service
 
     completed = await completed_chapters(session, user.id)
+    concepts = await mastery_service.concept_names_by_chapter(session)
     await session.rollback()
     try:
         with tracing_context(enabled=False if session_id(request) else None):
@@ -147,6 +153,7 @@ async def quiz_generate(
                 llm_session_id=session_id(request),
                 user_id=str(user.id),
                 completed_chapters=completed,
+                concepts_by_chapter=concepts,
             )
         return QuizGenerateResponse.model_validate(result)
     except CredentialStoreError:
@@ -161,7 +168,7 @@ async def quiz_generate(
 
 @app.post("/api/quiz/submit", response_model=QuizSubmitResponse)
 async def quiz_submit(
-    req: QuizSubmitRequest, user: CurrentUser,
+    req: QuizSubmitRequest, user: CurrentUser, session: Session,
 ) -> QuizSubmitResponse | JSONResponse:
     from quiz.quiz_service import quiz_service
 
@@ -169,12 +176,26 @@ async def quiz_submit(
         result = await quiz_service.submit_quiz(
             req.quiz_id, req.answers, user_id=str(user.id),
         )
-        return QuizSubmitResponse(**result)
+        response = QuizSubmitResponse(**result)
     except Exception as exc:
         return JSONResponse(
             status_code=404,
             content={"error": str(exc)},
         )
+    # The grade is already final; a mastery write failure must not hide it.
+    try:
+        await mastery_service.record_quiz(
+            session,
+            user.id,
+            response.quiz_id,
+            cast("list[dict[str, Any]]", response.results),
+            datetime.now(UTC),
+        )
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        logger.exception("Could not record quiz results for mastery tracking.")
+    return response
 
 
 class TeachResponse(BaseModel):

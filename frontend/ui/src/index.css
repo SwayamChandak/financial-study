@@ -1346,3 +1346,74 @@ header h1 {
   .auth-loading { animation: none; }
   .trade-tabs { scroll-behavior: auto; }
 }
+
+/* Daily review and mastery */
+.teach-btn.review-btn { border-color: var(--success); color: var(--success); position: relative; }
+.teach-btn.review-btn:hover:not(:disabled) { border-color: var(--success); }
+.review-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 20px; padding: 0 6px;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 600; line-height: 1;
+  color: var(--on-brand); background: var(--brand); border-radius: 999px;
+}
+
+.mastery-dialog { width: min(760px, calc(100vw - 32px)); }
+.mastery-lead { margin-bottom: 16px; font-size: 16px; line-height: 1.6; }
+.mastery-empty { padding: 24px 0; }
+.mastery-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.mastery-intro .mastery-actions { justify-content: flex-start; margin-top: 0; }
+.mastery-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.mastery-fieldset legend { padding: 0; margin-bottom: 12px; }
+.mastery-fieldset legend:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.mastery-progress { height: 6px; margin: 8px 0 18px; background: var(--surface-input); border-radius: 999px; overflow: hidden; }
+.mastery-progress span { display: block; height: 100%; background: var(--brand); border-radius: 999px; transition: width var(--ease); }
+
+.mastery-score { margin-bottom: 16px; }
+.mastery-result-list { list-style: none; display: grid; gap: 14px; }
+.mastery-result {
+  padding: 14px; background: var(--surface-raised);
+  border: 1px solid var(--border); border-left: 4px solid var(--border-strong); border-radius: var(--radius-sm);
+}
+.mastery-result.is-correct { border-left-color: var(--success); }
+.mastery-result.is-wrong { border-left-color: var(--danger); }
+.mastery-result .q-text { margin-bottom: 8px; }
+.mastery-verdict { font-size: 14px; font-weight: 600; line-height: 1.5; }
+.mastery-result.is-correct .mastery-verdict { color: var(--success); }
+.mastery-result.is-wrong .mastery-verdict { color: var(--danger); }
+.mastery-explanation { margin-top: 6px; font-size: 14px; line-height: 1.55; color: var(--text-muted); }
+
+.mastery-chip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; border-radius: 14px; }
+.mastery-chip-meta { color: var(--text-muted); font-size: 11.5px; }
+.mastery-chip-meta::before { content: "·"; margin-right: 8px; }
+.q-concepts { margin-top: 8px; }
+
+.mastery-stats { margin-bottom: 8px; }
+.mastery-concepts { list-style: none; display: grid; gap: 10px; }
+.mastery-concept { padding: 12px 14px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.mastery-concept-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+.mastery-concept-head strong { overflow-wrap: anywhere; }
+.mastery-label { font-size: 12px; }
+.mastery-label-new { color: var(--text-subtle); border-color: var(--border-strong); }
+.mastery-label-learning { color: var(--brand); border-color: var(--brand); }
+.mastery-label-reviewing { color: var(--info); border-color: var(--info); }
+.mastery-label-mastered { color: var(--success); border-color: var(--success); }
+.mastery-weak {
+  padding: 2px 10px; font-size: 12px; font-weight: 600; color: var(--danger);
+  border: 1px solid var(--danger); border-radius: 999px;
+}
+.mastery-meter { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: center; gap: 10px; }
+.mastery-meter-value { font-family: var(--font-mono); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 700px) {
+  .mastery-dialog { width: calc(100vw - 16px); }
+}
+
+@media (max-width: 600px) {
+  .tool-group .teach-btn.review-btn { flex-basis: 100%; }
+  .mastery-actions .trade-btn { flex: 1 1 0; }
+  .mastery-chip { white-space: normal; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mastery-progress span { transition: none; }
+}

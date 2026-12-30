@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useCallback, useState, useRef, useEffect } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
@@ -12,11 +12,14 @@ import { api } from './api'
 import { lastStudied } from './progress'
 import MarketPanel from './MarketPanel'
 import TradePanel from './TradePanel'
+import MasteryPanel from './MasteryPanel'
+import { getSummary } from './masteryApi'
+import { conceptTags, reviewBadge } from './mastery'
 import { trade } from './tradeApi'
 import { newlyUnlocked, unlockNotice, unlockedKeys } from './tradeMath'
 import { normalizeMathDelimiters } from './markdown'
 import { chartLinksIn } from './chartConcepts'
-import { ArrowRightIcon, BookIcon, ChartIcon, CloseIcon, LogOutIcon, LogoMark, QuizIcon, SendIcon, SettingsIcon, TradeIcon, UserIcon } from './icons'
+import { ArrowRightIcon, BookIcon, ChartIcon, CloseIcon, LogOutIcon, LogoMark, QuizIcon, ReviewIcon, SendIcon, SettingsIcon, TradeIcon, UserIcon } from './icons'
 
 const STARTER_QUESTIONS = [
   'What is a candlestick chart and how do I read it?',
@@ -57,7 +60,17 @@ function Message({ text, role, onSeeChart }) {
   )
 }
 
-function QuizOverlay({ quiz, onClose, onSubmit }) {
+function ConceptChips({ result }) {
+  const tags = conceptTags(result)
+  if (!tags.length) return null
+  return (
+    <div className="trade-chips q-concepts" aria-label="Concepts tested">
+      {tags.map(tag => <span key={tag} className="trade-chip">{tag}</span>)}
+    </div>
+  )
+}
+
+function QuizOverlay({ quiz, onClose, onGraded }) {
   const [answers, setAnswers] = useState({})
   const [results, setResults] = useState(null)
   const [submitting, setSubmitting] = useState(false)
@@ -98,6 +111,7 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
         body: { quiz_id: quizState.quiz_id, answers },
       })
       setResults(data)
+      onGraded?.()
     } catch (err) {
       setNotice('Error: ' + err.message)
     } finally {
@@ -193,11 +207,13 @@ function QuizOverlay({ quiz, onClose, onSubmit }) {
                     {result.source && (
                       <p className="q-source">Source: {result.source}</p>
                     )}
+                    <ConceptChips result={result} />
                   </div>
                 )}
                 {result && result.is_correct && (
                   <div className="q-feedback correct-feedback">
                     <p className="q-source">Source: {result.source}</p>
+                    <ConceptChips result={result} />
                   </div>
                 )}
               </div>
@@ -241,6 +257,8 @@ function App({ username, signOut }) {
   const [marketConfig, setMarketConfig] = useState(null)
   const [marketKey, setMarketKey] = useState(0)
   const [tradeOpen, setTradeOpen] = useState(false)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [masterySummary, setMasterySummary] = useState(null)
   const [unlockMessage, setUnlockMessage] = useState('')
   const [llmConfig, setLlmConfig] = useState(null)
   const [llmConfigError, setLlmConfigError] = useState('')
@@ -287,6 +305,23 @@ function App({ username, signOut }) {
   useEffect(() => {
     checkTradeUnlocks(false)
   }, [])
+
+  const refreshMastery = useCallback(async () => {
+    try {
+      setMasterySummary(await getSummary())
+    } catch {
+      // The badge is a hint; the review panel reports its own errors.
+    }
+  }, [])
+
+  useEffect(() => {
+    refreshMastery()
+  }, [refreshMastery])
+
+  function closeReview() {
+    setReviewOpen(false)
+    refreshMastery()
+  }
 
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -440,6 +475,16 @@ function App({ username, signOut }) {
           >
             <QuizIcon /><span>{quizLoading ? 'Generating...' : 'Take quiz'}</span>
           </button>
+          <button
+            className="teach-btn review-btn icon-btn"
+            onClick={() => setReviewOpen(true)}
+            aria-label={reviewBadge(masterySummary) ? `Daily review, ${reviewBadge(masterySummary)} due` : 'Daily review'}
+          >
+            <ReviewIcon /><span>Daily review</span>
+            {reviewBadge(masterySummary) > 0 && (
+              <span className="review-badge" aria-hidden="true">{reviewBadge(masterySummary)}</span>
+            )}
+          </button>
           <button className="teach-btn market-btn icon-btn" onClick={() => openChart(null)}>
             <ChartIcon /><span>Stock prices</span>
           </button>
@@ -543,11 +588,13 @@ function App({ username, signOut }) {
         <QuizOverlay
           quiz={quizData}
           onClose={() => { setQuizData(null) }}
+          onGraded={refreshMastery}
         />
       )}
       {llmSettingsOpen && (
         <LLMSettings onClose={() => setLlmSettingsOpen(false)} onChange={setLlmConfig} />
       )}
+      {reviewOpen && <MasteryPanel onClose={closeReview} onSummary={setMasterySummary} />}
       {tradeOpen && <TradePanel onClose={() => setTradeOpen(false)} />}
       {marketOpen && <MarketPanel key={marketKey} initialConfig={marketConfig} onClose={() => setMarketOpen(false)} />}
     </>

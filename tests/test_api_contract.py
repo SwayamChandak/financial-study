@@ -89,6 +89,7 @@ def test_quiz_generation_contract(monkeypatch: pytest.MonkeyPatch) -> None:
         llm_session_id: str | None = None,
         user_id: str | None = None,
         completed_chapters: list[tuple[int, int]] | None = None,
+        concepts_by_chapter: dict[tuple[int, int], list[str]] | None = None,
     ) -> dict[str, object]:
         assert count == 2
         assert user_id

@@ -15,4 +15,5 @@
 .vscode
 .codemie
 docs
-data
+data/*
+!data/concepts.json

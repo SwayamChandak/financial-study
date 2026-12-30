@@ -115,6 +115,15 @@ export const LockIcon = props => (
   </Icon>
 )
 
+export const ReviewIcon = props => (
+  <Icon {...props}>
+    <path d="M21 12a9 9 0 0 1-15.5 6.2" />
+    <path d="M3 12A9 9 0 0 1 18.5 5.8" />
+    <path d="M18.5 2v4h-4" />
+    <path d="M5.5 22v-4h4" />
+  </Icon>
+)
+
 export function LogoMark({ size = 32 }) {
   return (
     <svg className="logo-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">

@@ -79,7 +79,9 @@ start Ollama only if choosing a local Ollama model. To connect host-side command
 to the Compose services, use `REDIS_URL=redis://localhost:6381` and
 `QDRANT_URL=http://localhost:6343` in `.env`.
 For the watchlist outside Compose, set `DATABASE_URL` to an accessible PostgreSQL
-database and run `uv run alembic upgrade head` before starting the API.
+database and run `uv run alembic upgrade head` before starting the API. Load the concept
+list with `uv run python -m mastery.seed`; it reads `data/concepts.json` and is safe to re-run.
+With Compose, load it with `docker compose run --rm seed` after the stack is up.
 
 To build the web UI before serving it:
 
@@ -134,7 +136,7 @@ collections so the previous collection remains available during verification.
 
 `DATABASE_URL` is used by Alembic, accounts, progress, the watchlist and paper trading.
 Compose configures its own database URL and runs `alembic upgrade head` before the
-backend starts; local runs need a separately accessible PostgreSQL database with
+backend starts. Local runs need a separately accessible PostgreSQL database with
 migrations applied. `AUTH_SESSION_TTL_SECONDS` (default 7 days),
 `AUTH_LOGIN_MAX_FAILURES` (5) and `AUTH_LOGIN_WINDOW_SECONDS` (900) tune sign-in.
 See [`.env.example`](.env.example) for a secret-free template.
@@ -286,6 +288,7 @@ graph/                    Graph state, builders, and node functions
 ingestion/                PDF extraction, chunking, embeddings, and Qdrant
 infrastructure/database/ SQLAlchemy models and async session factory
 learning/                 Per-learner teaching position and chapter completion
+mastery/                  Concept mastery, SM-2 scheduling, and the daily review
 memory/                   Redis chat memory (per learner) and CLI progress
 quiz/                     Quiz generation and grading
 trading/                  Paper-trading engine, chapter unlocks, and AI trade review

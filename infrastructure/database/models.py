@@ -15,6 +15,7 @@ from sqlalchemy import (
     Index,
     Numeric,
     String,
+    Text,
     UniqueConstraint,
     Uuid,
     func,
@@ -164,9 +165,7 @@ class Position(TimestampMixin, Base):
     )
     stop_loss_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
     target_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
-    opened_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
+    opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -201,9 +200,7 @@ class Order(TimestampMixin, Base):
         Numeric(16, 2), nullable=False, default=Decimal(0)
     )
     triggered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    placed_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
+    placed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     filled_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
     filled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     after_hours: Mapped[bool] = mapped_column(nullable=False, default=False)
@@ -242,9 +239,7 @@ class Fill(Base):
     realized_pnl: Mapped[Decimal] = mapped_column(
         Numeric(16, 2), nullable=False, default=Decimal(0)
     )
-    filled_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
+    filled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     after_hours: Mapped[bool] = mapped_column(nullable=False, default=False)
 
 
@@ -266,3 +261,136 @@ class TradeReview(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class Concept(TimestampMixin, Base):
+    """A named idea the learner is taught across one or more chapters."""
+
+    __tablename__ = "concepts"
+
+    id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid4
+    )
+    slug: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    module_no: Mapped[int] = mapped_column(nullable=False)
+    description: Mapped[str] = mapped_column(String(400), nullable=False, default="")
+
+
+class ConceptChapter(Base):
+    """A chapter that teaches a concept."""
+
+    __tablename__ = "concept_chapters"
+    __table_args__ = (Index("ix_concept_chapters_chapter", "module_no", "chapter_no"),)
+
+    concept_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("concepts.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    module_no: Mapped[int] = mapped_column(primary_key=True)
+    chapter_no: Mapped[int] = mapped_column(primary_key=True)
+
+
+class Question(TimestampMixin, Base):
+    """A generated multiple-choice question kept for later review."""
+
+    __tablename__ = "questions"
+    __table_args__ = (Index("ix_questions_chapter", "module_no", "chapter_no"),)
+
+    id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid4
+    )
+    content_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    module_no: Mapped[int] = mapped_column(nullable=False)
+    chapter_no: Mapped[int] = mapped_column(nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    options: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False)
+    correct_answer: Mapped[str] = mapped_column(String(1), nullable=False)
+    explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    source: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+
+
+class QuestionConcept(Base):
+    """Links a question to the concepts it tests."""
+
+    __tablename__ = "question_concepts"
+    __table_args__ = (Index("ix_question_concepts_concept", "concept_id"),)
+
+    question_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("questions.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    concept_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("concepts.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+
+
+class ConceptState(TimestampMixin, Base):
+    """One learner's SM-2 scheduling state and tallies for one concept."""
+
+    __tablename__ = "concept_states"
+
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    concept_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("concepts.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    ease: Mapped[float] = mapped_column(nullable=False, default=2.5)
+    interval_days: Mapped[int] = mapped_column(nullable=False, default=0)
+    repetitions: Mapped[int] = mapped_column(nullable=False, default=0)
+    lapses: Mapped[int] = mapped_column(nullable=False, default=0)
+    attempts: Mapped[int] = mapped_column(nullable=False, default=0)
+    correct: Mapped[int] = mapped_column(nullable=False, default=0)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ReviewAttempt(Base):
+    """One answer applied to one concept; the log SM-2 state is derived from."""
+
+    __tablename__ = "review_attempts"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "batch_id",
+            "question_id",
+            "concept_id",
+            name="uq_review_attempts_answer",
+        ),
+        Index("ix_review_attempts_user_question", "user_id", "question_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid4
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    question_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("questions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    concept_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("concepts.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    origin: Mapped[str] = mapped_column(String(6), nullable=False)
+    batch_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    is_correct: Mapped[bool] = mapped_column(nullable=False)
+    answered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    prior_ease: Mapped[float] = mapped_column(nullable=False)
+    prior_interval_days: Mapped[int] = mapped_column(nullable=False)
+    prior_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
