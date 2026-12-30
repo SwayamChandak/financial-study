@@ -1,3 +1,5 @@
+import { useId } from 'react'
+import { Pill } from './controls'
 import { LockIcon } from './icons'
 import { lockHint } from './tradeMath'
 
@@ -31,6 +33,7 @@ export function LockedPanel({ title, feature, children }) {
 }
 
 export function Segmented({ legend, name, value, onChange, options, hint, hintId }) {
+  const pill = useId()
   return (
     <fieldset className="trade-field trade-seg-field">
       <legend>{legend}</legend>
@@ -46,7 +49,8 @@ export function Segmented({ legend, name, value, onChange, options, hint, hintId
               onChange={() => onChange(option.value)}
               aria-describedby={hint ? hintId : undefined}
             />
-            <span className={`trade-seg-face ${option.tone ? `trade-seg-${option.tone}` : ''}`}>
+            {value === option.value && <Pill id={pill} className={option.tone ? `pill-${option.tone}` : ''} />}
+            <span className="trade-seg-face">
               {option.disabled && <LockIcon size={13} />}
               {option.label}
             </span>

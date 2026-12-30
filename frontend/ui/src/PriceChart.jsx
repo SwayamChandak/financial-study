@@ -1,15 +1,16 @@
 import { useEffect, useRef } from 'react'
-import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSeries, LineStyle } from 'lightweight-charts'
+import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSeries, LineStyle, TickMarkType } from 'lightweight-charts'
 import { dateTime } from './format'
+import { COLORS, FONT } from './theme'
 
-const BULLISH = { position: 'belowBar', shape: 'arrowUp', color: '#61d39b' }
-const BEARISH = { position: 'aboveBar', shape: 'arrowDown', color: '#ff8585' }
-const NEUTRAL = { position: 'aboveBar', shape: 'circle', color: '#f5c518' }
+const BULLISH = { position: 'belowBar', shape: 'arrowUp', color: COLORS.gain }
+const BEARISH = { position: 'aboveBar', shape: 'arrowDown', color: COLORS.loss }
+const NEUTRAL = { position: 'aboveBar', shape: 'circle', color: COLORS.brand }
 const PATTERN_STYLES = {
   bullish_marubozu: { ...BULLISH, label: 'Bullish marubozu' },
   bearish_marubozu: { ...BEARISH, label: 'Bearish marubozu' },
   doji: { ...NEUTRAL, label: 'Doji' },
-  spinning_top: { ...NEUTRAL, color: '#c586ff', label: 'Spinning top' },
+  spinning_top: { ...NEUTRAL, color: COLORS.violet, label: 'Spinning top' },
   hammer: { ...BULLISH, label: 'Hammer' },
   hanging_man: { ...BEARISH, label: 'Hanging man' },
   shooting_star: { ...BEARISH, label: 'Shooting star' },
@@ -22,12 +23,16 @@ const PATTERN_STYLES = {
   morning_star: { ...BULLISH, label: 'Morning star' },
   evening_star: { ...BEARISH, label: 'Evening star' },
 }
-const SMA_COLORS = { 20: '#f5c518', 50: '#4a9eff' }
+const SMA_COLORS = { 20: COLORS.brand, 50: COLORS.info }
 export const chartColors = {
-  layout: { background: { type: ColorType.Solid, color: '#10151c' }, textColor: '#c4cfdb', attributionLogo: true, fontFamily: '"IBM Plex Sans", system-ui, sans-serif' },
-  grid: { vertLines: { color: '#1e2935' }, horzLines: { color: '#1e2935' } },
-  rightPriceScale: { borderColor: '#344150' },
+  layout: { background: { type: ColorType.Solid, color: COLORS.surface }, textColor: COLORS.text, attributionLogo: true, fontFamily: FONT },
+  grid: { vertLines: { color: COLORS.grid }, horzLines: { color: COLORS.grid } },
+  rightPriceScale: { borderColor: COLORS.axis },
 }
+
+const tickDay = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', month: 'short', day: 'numeric' })
+const tickTime = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false })
+
 
 function markersFor(points) {
   return [...points].sort((a, b) => a.time - b.time)
@@ -46,21 +51,19 @@ export default function PriceChart({ candles, type, range, overlay, priceLines, 
       autoSize: true,
       ...chartColors,
       timeScale: {
-        borderColor: '#344150',
+        borderColor: COLORS.axis,
         timeVisible: range === '1d' || range === '5d',
-        tickMarkFormatter: time => {
+        tickMarkFormatter: (time, mark) => {
           if (typeof time !== 'number') return ''
-          return new Intl.DateTimeFormat('en-IN', {
-            timeZone: 'Asia/Kolkata', month: 'short', day: 'numeric',
-            ...(range === '1d' || range === '5d' ? { hour: '2-digit', minute: '2-digit' } : {}),
-          }).format(new Date(time * 1000))
+          const format = mark === TickMarkType.Time || mark === TickMarkType.TimeWithSeconds ? tickTime : tickDay
+          return format.format(new Date(time * 1000))
         },
       },
       localization: { timeFormatter: time => dateTime.format(new Date(time * 1000)) },
     })
     const series = type === 'candlestick'
-      ? chart.addSeries(CandlestickSeries, { upColor: '#61d39b', downColor: '#ff8585', borderVisible: true, wickUpColor: '#61d39b', wickDownColor: '#ff8585' })
-      : chart.addSeries(LineSeries, { color: '#f5c518', lineWidth: 2 })
+      ? chart.addSeries(CandlestickSeries, { upColor: COLORS.gain, downColor: COLORS.loss, borderVisible: false, wickUpColor: COLORS.gain, wickDownColor: COLORS.loss })
+      : chart.addSeries(LineSeries, { color: COLORS.brand, lineWidth: 2 })
     chartRef.current = chart
     seriesRef.current = series
     lastView.current = ''
@@ -89,7 +92,7 @@ export default function PriceChart({ candles, type, range, overlay, priceLines, 
     if (overlay.type === 'sma') {
       for (const period of overlay.periods) {
         const line = chart.addSeries(LineSeries, {
-          color: SMA_COLORS[period] ?? '#c4cfdb', lineWidth: 2,
+          color: SMA_COLORS[period] ?? COLORS.text, lineWidth: 2,
           priceLineVisible: false, lastValueVisible: false, title: `SMA ${period}`,
         })
         line.setData(overlay.series[String(period)] ?? [])
@@ -99,7 +102,7 @@ export default function PriceChart({ candles, type, range, overlay, priceLines, 
         time: cross.time,
         position: cross.kind === 'golden' ? 'belowBar' : 'aboveBar',
         shape: cross.kind === 'golden' ? 'arrowUp' : 'arrowDown',
-        color: cross.kind === 'golden' ? '#61d39b' : '#ff8585',
+        color: cross.kind === 'golden' ? COLORS.gain : COLORS.loss,
         text: cross.kind === 'golden' ? 'Golden cross' : 'Death cross',
       }))))
     }
@@ -113,7 +116,7 @@ export default function PriceChart({ candles, type, range, overlay, priceLines, 
       for (const level of overlay.levels) {
         const support = level.kind === 'support'
         lines.push(series.createPriceLine({
-          price: level.price, color: support ? '#61d39b' : '#ff8585', lineWidth: 1,
+          price: level.price, color: support ? COLORS.gain : COLORS.loss, lineWidth: 1,
           lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: support ? 'Support' : 'Resistance',
         }))
       }
@@ -146,21 +149,21 @@ export default function PriceChart({ candles, type, range, overlay, priceLines, 
     const rsi = createChart(rsiContainer.current, {
       autoSize: true,
       ...chartColors,
-      timeScale: { borderColor: '#344150', visible: true },
+      timeScale: { borderColor: COLORS.axis, visible: true },
     })
     const line = rsi.addSeries(LineSeries, {
-      color: '#c586ff', lineWidth: 2, title: `RSI ${overlay.period}`,
+      color: COLORS.violet, lineWidth: 2, title: `RSI ${overlay.period}`,
       priceFormat: { type: 'price', precision: 1, minMove: 0.1 },
       autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
     })
     line.setData(overlay.series)
-    line.createPriceLine({ price: 70, color: '#ff8585', lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: '70' })
-    line.createPriceLine({ price: 30, color: '#61d39b', lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: '30' })
+    line.createPriceLine({ price: 70, color: COLORS.loss, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: '70' })
+    line.createPriceLine({ price: 30, color: COLORS.gain, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: '30' })
     createSeriesMarkers(line, markersFor(overlay.signals.map(signal => ({
       time: signal.time,
       position: signal.kind === 'overbought' ? 'aboveBar' : 'belowBar',
       shape: 'circle',
-      color: signal.kind === 'overbought' ? '#ff8585' : '#61d39b',
+      color: signal.kind === 'overbought' ? COLORS.loss : COLORS.gain,
       text: signal.kind === 'overbought' ? 'Overbought' : 'Oversold',
     }))))
 
@@ -198,14 +201,14 @@ export default function PriceChart({ candles, type, range, overlay, priceLines, 
 
   return (
     <>
-      <div className="market-chart" ref={container} role="img" aria-label={label ?? `${type} stock price chart. Price data is also available in the table below.`} />
+      <div key={`${type}-${range}`} className="market-chart" ref={container} role="img" aria-label={label ?? `${type} stock price chart. Price data is also available in the table below.`} />
       {overlay?.type === 'rsi' && (
         <div className="market-rsi" ref={rsiContainer} role="img" aria-label="Relative Strength Index chart with 70 and 30 levels. Values are not listed in the table." />
       )}
-      <div className="market-chart-actions" aria-label="Chart zoom controls">
-        <button type="button" onClick={() => zoom(0.7)} aria-label="Zoom in on chart">+</button>
-        <button type="button" onClick={() => zoom(1.4)} aria-label="Zoom out on chart">−</button>
-        <button type="button" onClick={() => chartRef.current?.timeScale().fitContent()}>Reset zoom</button>
+      <div className="market-chart-actions" role="group" aria-label="Chart zoom controls">
+        <button type="button" className="btn" onClick={() => zoom(0.7)} aria-label="Zoom in on chart">+</button>
+        <button type="button" className="btn" onClick={() => zoom(1.4)} aria-label="Zoom out on chart">−</button>
+        <button type="button" className="btn" onClick={() => chartRef.current?.timeScale().fitContent()}>Reset zoom</button>
       </div>
     </>
   )

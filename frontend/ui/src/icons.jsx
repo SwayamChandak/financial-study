@@ -7,7 +7,7 @@ function Icon({ children, size = 18 }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -92,13 +92,6 @@ export const LogOutIcon = props => (
   </Icon>
 )
 
-export const UserIcon = props => (
-  <Icon {...props}>
-    <circle cx="12" cy="8" r="4" />
-    <path d="M4 21a8 8 0 0 1 16 0" />
-  </Icon>
-)
-
 export const TradeIcon = props => (
   <Icon {...props}>
     <path d="M7 20V5" />
@@ -124,12 +117,25 @@ export const ReviewIcon = props => (
   </Icon>
 )
 
+export const CheckIcon = props => (
+  <Icon {...props}>
+    <path className="check-path" d="m5 12.5 4.5 4.5L19 7.5" pathLength="1" />
+  </Icon>
+)
+
+export const UnlockIcon = props => (
+  <Icon {...props}>
+    <rect x="4" y="11" width="16" height="10" rx="2" />
+    <path className="shackle" d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </Icon>
+)
+
 export function LogoMark({ size = 32 }) {
   return (
     <svg className="logo-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="8" fill="#f5c518" />
-      <path d="M7 22.5 13 15l4 4 8-10" fill="none" stroke="#0a0d12" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M20 9h5v5" fill="none" stroke="#0a0d12" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="32" height="32" rx="8" fill="#ffb938" />
+      <path d="M7 22.5 13 15l4 4 8-10" fill="none" stroke="#1a1206" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 9h5v5" fill="none" stroke="#1a1206" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

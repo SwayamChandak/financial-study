@@ -5,3 +5,4 @@ __pycache__/
 agents/
 node_modules/
 md/
+claude-images/

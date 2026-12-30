@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { inr, istDateTime, duration, percent, pnlClass, signedInr, signedPercent } from './format'
+import { Percent, Rupees } from './Rolling'
 import { placeOrder, trade } from './tradeApi'
 import { closeOrderFor, featureMap, lockHint, shortSymbol } from './tradeMath'
 import { Table, directionBadge, productBadge } from './tradeUi'
 
-function Card({ label, value, valueClass = '', children }) {
+function Card({ label, value, valueClass = '', main = false, children }) {
   return (
-    <div className="trade-card">
+    <div className={`trade-card${main ? ' trade-card-main' : ''}`}>
       <dt>{label}</dt>
       <dd className={valueClass}>{value}</dd>
       {children && <p className="trade-card-sub">{children}</p>}
@@ -18,20 +19,20 @@ function Summary({ account, returnsHint }) {
   const { returns } = account
   return (
     <dl className="trade-cards">
-      <Card label="Equity" value={inr(account.equity)}>Started with {inr(account.starting_capital)}</Card>
-      <Card label="Available cash" value={inr(account.available_cash)}>
+      <Card main label="Equity" value={<Rupees value={account.equity} />}>Started with {inr(account.starting_capital)}</Card>
+      <Card label="Available cash" value={<Rupees value={account.available_cash} />}>
         Cash {inr(account.cash)}{account.reserved > 0 && <> · {inr(account.reserved)} reserved for pending orders</>}
       </Card>
-      <Card label="Total P&L" value={signedInr(account.total_pnl)} valueClass={pnlClass(account.total_pnl)}>
+      <Card main label="Total P&L" value={<Rupees value={account.total_pnl} signed />} valueClass={pnlClass(account.total_pnl)}>
         Unrealised {signedInr(account.unrealized_pnl)} · Realised {signedInr(account.realized_pnl)}
       </Card>
       <Card label="Open positions" value={String(account.open_positions)}>
         Market value {inr(account.market_value)} · Invested {inr(account.invested)}
       </Card>
-      <Card label="Return" value={returns ? signedPercent(returns.absolute_pct) : '—'} valueClass={returns ? pnlClass(returns.absolute_pct) : ''}>
+      <Card label="Return" value={<Percent value={returns?.absolute_pct} signed />} valueClass={returns ? pnlClass(returns.absolute_pct) : ''}>
         {returns ? `Over ${returns.days} day${returns.days === 1 ? '' : 's'}` : returnsHint}
       </Card>
-      <Card label="CAGR" value={returns?.cagr_pct == null ? '—' : signedPercent(returns.cagr_pct)} valueClass={returns?.cagr_pct == null ? '' : pnlClass(returns.cagr_pct)}>
+      <Card label="CAGR" value={<Percent value={returns?.cagr_pct} signed />} valueClass={returns?.cagr_pct == null ? '' : pnlClass(returns.cagr_pct)}>
         {returns ? (returns.cagr_pct == null ? 'CAGR shows after 30 days' : 'Annualised growth rate') : returnsHint}
       </Card>
     </dl>
@@ -61,7 +62,7 @@ function Benchmark({ account, hint }) {
           <li key={name}>
             <span className="trade-bar-name">{name}</span>
             <span className="trade-bar-track" aria-hidden="true">
-              <span className={`trade-bar ${value < 0 ? 'trade-bar-neg' : ''}`} style={{ width: `${Math.max(2, (Math.abs(value) / scale) * 100)}%` }} />
+              <span className={`trade-bar ${value < 0 ? 'trade-bar-neg' : ''}`} style={{ '--p': Math.max(0.02, Math.abs(value) / scale) }} />
             </span>
             <span className={`trade-bar-value ${pnlClass(value)}`}>{signedPercent(value)}</span>
           </li>
@@ -115,7 +116,7 @@ function OpenPositions({ positions, onClosed }) {
       {positions.length === 0 ? <p className="trade-muted">No open positions. Place an order on the Trade tab.</p> : (
         <Table label="Open positions">
           <thead><tr>
-            <th>Symbol</th><th>Type</th><th>Qty</th><th>Avg price</th><th>LTP</th><th>Unrealised P&L</th><th>Stop / target</th><th><span className="sr-only">Actions</span></th>
+            <th>Symbol</th><th>Type</th><th>Qty</th><th>Avg price</th><th>LTP</th><th>Unrealised P&L</th><th className="trade-plan">Stop / target</th><th><span className="sr-only">Actions</span></th>
           </tr></thead>
           <tbody>{positions.map(position => (
             <tr key={position.id}>
@@ -129,13 +130,13 @@ function OpenPositions({ positions, onClosed }) {
               <td className="trade-actions">
                 {confirming === position.id ? (
                   <>
-                    <button type="button" className="trade-btn trade-btn-danger" onClick={() => close(position)} disabled={busy !== null}>
+                    <button type="button" className="btn btn-danger" onClick={() => close(position)} disabled={busy !== null}>
                       {busy === position.id ? 'Closing...' : `Confirm: ${position.direction === 'SHORT' ? 'buy' : 'sell'} ${position.quantity}`}
                     </button>
-                    <button type="button" className="trade-btn" onClick={() => setConfirming(null)} disabled={busy !== null}>Keep</button>
+                    <button type="button" className="btn" onClick={() => setConfirming(null)} disabled={busy !== null}>Keep</button>
                   </>
                 ) : (
-                  <button type="button" className="trade-btn" onClick={() => { setMessage(null); setConfirming(position.id) }} disabled={busy !== null}
+                  <button type="button" className="btn" onClick={() => { setMessage(null); setConfirming(position.id) }} disabled={busy !== null}
                     aria-label={`Close ${shortSymbol(position.symbol)} position`}>Close position</button>
                 )}
               </td>
@@ -181,7 +182,7 @@ function History({ version, onReview }) {
               <td>{duration(position.held_seconds)}</td>
               <td>{istDateTime(position.closed_at)}</td>
               <td className="trade-actions">
-                <button type="button" className="trade-btn" onClick={() => onReview(position)} aria-label={`Review ${shortSymbol(position.symbol)} trade`}>Review</button>
+                <button type="button" className="btn" onClick={() => onReview(position)} aria-label={`Review ${shortSymbol(position.symbol)} trade`}>Review</button>
               </td>
             </tr>
           ))}</tbody>

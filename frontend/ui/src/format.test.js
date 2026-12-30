@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dateTime, duration, inr, inrWhole, istDateTime, money, percent, pnlClass, signedInr, signedPercent } from './format'
+import { dateTime, duration, inr, inrWhole, istDateTime, money, percent, pnlClass, rangeChange, signedInr, signedPercent } from './format'
 
 describe('market formatters', () => {
   it('keeps the Market Explorer number format', () => {
@@ -92,5 +92,18 @@ describe('istDateTime', () => {
     expect(istDateTime(null)).toBe('—')
     expect(istDateTime('')).toBe('—')
     expect(istDateTime('garbage')).toBe('—')
+  })
+})
+
+describe('rangeChange', () => {
+  it('measures from the first open to the latest price', () => {
+    expect(rangeChange([{ open: 200 }, { open: 210 }], 250)).toBe(25)
+    expect(rangeChange([{ open: 200 }], 150)).toBe(-25)
+  })
+
+  it('returns null when there is nothing to compare', () => {
+    expect(rangeChange([], 100)).toBeNull()
+    expect(rangeChange([{ open: 0 }], 100)).toBeNull()
+    expect(rangeChange([{ open: 100 }], null)).toBeNull()
   })
 })

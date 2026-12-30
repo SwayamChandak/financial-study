@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { duration, inr, istDateTime, signedInr, signedPercent, pnlClass } from './format'
+import { Loading } from './controls'
 import { trade } from './tradeApi'
 import { chapterLabel, shortSymbol } from './tradeMath'
 import { directionBadge, productBadge } from './tradeUi'
@@ -31,7 +32,7 @@ function Facts({ facts }) {
 }
 
 function failureMessage(error) {
-  if (error.status === 502) return `${error.message} Check LLM settings in the page header, then try again.`
+  if (error.status === 502) return `${error.message} Check LLM settings, then try again.`
   return error.message
 }
 
@@ -66,8 +67,8 @@ export default function ReviewView({ position, onBack }) {
   return (
     <section className="trade-review" aria-labelledby="trade-review-title" aria-busy={loading}>
       <div className="trade-review-head">
-        <button type="button" className="trade-btn" onClick={onBack}>Back to portfolio</button>
-        <button type="button" className="trade-btn" onClick={() => load(true)} disabled={loading}>
+        <button type="button" className="btn" onClick={onBack}>Back to portfolio</button>
+        <button type="button" className="btn" onClick={() => load(true)} disabled={loading}>
           {loading && review ? 'Regenerating...' : 'Regenerate review'}
         </button>
       </div>
@@ -77,8 +78,8 @@ export default function ReviewView({ position, onBack }) {
         {' '}{position.quantity} shares · {inr(position.avg_entry)} to {inr(position.avg_exit)} ·{' '}
         <span className={pnlClass(position.realized_pnl)}>{signedInr(position.realized_pnl)}</span>
       </p>
-      {loading && !review && <p className="trade-muted" role="status">Reviewing your trade. This can take a few seconds...</p>}
-      {loading && review && <p className="trade-muted" role="status">Generating a fresh review...</p>}
+      {loading && !review && <Loading>Reviewing your trade. This can take a few seconds...</Loading>}
+      {loading && review && <Loading>Generating a fresh review...</Loading>}
       {error && <p className="trade-error" role="alert">{error}</p>}
       {review && (
         <div className="trade-review-body">

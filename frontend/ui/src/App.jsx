@@ -1,25 +1,29 @@
-import { useCallback, useState, useRef, useEffect } from 'react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import remarkMath from 'remark-math'
-import rehypeKatex from 'rehype-katex'
-import rehypeHighlight from 'rehype-highlight'
-import 'katex/dist/katex.min.css'
-import 'github-markdown-css/github-markdown-dark.css'
-import 'highlight.js/styles/github-dark.css'
+import { Suspense, forwardRef, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import CandleStudy from './CandleStudy'
+import { CandleLoader } from './controls'
 import LLMSettings, { llmRequest } from './LLMSettings'
+import QuizDialog from './QuizDialog'
+import Sidebar from './Sidebar'
 import { api } from './api'
-import { lastStudied } from './progress'
-import MarketPanel from './MarketPanel'
-import TradePanel from './TradePanel'
-import MasteryPanel from './MasteryPanel'
+import { chartLinksIn } from './chartConcepts'
+import { ArrowRightIcon, ChartIcon, CloseIcon, QuizIcon, SendIcon, UnlockIcon } from './icons'
+import { reviewBadge } from './mastery'
 import { getSummary } from './masteryApi'
-import { conceptTags, reviewBadge } from './mastery'
+import { EASE_OUT, SETTLE } from './motion'
+import { lastStudied } from './progress'
 import { trade } from './tradeApi'
 import { newlyUnlocked, unlockNotice, unlockedKeys } from './tradeMath'
-import { normalizeMathDelimiters } from './markdown'
-import { chartLinksIn } from './chartConcepts'
-import { ArrowRightIcon, BookIcon, ChartIcon, CloseIcon, LogOutIcon, LogoMark, QuizIcon, ReviewIcon, SendIcon, SettingsIcon, TradeIcon, UserIcon } from './icons'
+
+// Charts, markdown and maths are heavy, so they load after the first paint.
+const loadMarkdown = () => import('./BotMarkdown')
+const loadMastery = () => import('./MasteryPanel')
+const loadMarket = () => import('./MarketPanel')
+const loadTrade = () => import('./TradePanel')
+const BotMarkdown = lazy(loadMarkdown)
+const MasteryPanel = lazy(loadMastery)
+const MarketPanel = lazy(loadMarket)
+const TradePanel = lazy(loadTrade)
 
 const STARTER_QUESTIONS = [
   'What is a candlestick chart and how do I read it?',
@@ -28,218 +32,83 @@ const STARTER_QUESTIONS = [
   'How do stock exchanges like NSE and BSE work?',
 ]
 
-function Message({ text, role, onSeeChart }) {
-  if (role === 'bot') {
-    const links = onSeeChart ? chartLinksIn(text) : []
-    return (
-      <div className={`message ${role} markdown-body`}>
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm, remarkMath]}
-          rehypePlugins={[rehypeKatex, rehypeHighlight]}
-        >
-          {normalizeMathDelimiters(text)}
-        </ReactMarkdown>
-        {links.map(config => (
+function Message({ text, role, onSeeChart, children }) {
+  if (role !== 'bot') return <div className={`message ${role}`}>{text}</div>
+  return (
+    <div className="message bot markdown-body">
+      <Suspense fallback={<p className="message-plain">{text}</p>}><BotMarkdown text={text} /></Suspense>
+      <div className="message-actions">
+        {chartLinksIn(text).map(config => (
           <button
             key={`${config.concept}-${config.candlePattern ?? ''}`}
             type="button"
-            className="see-chart-btn"
+            className="btn"
             aria-label={`See it on a live chart: ${config.candlePattern ?? config.concept}`}
             onClick={() => onSeeChart(config)}
           >
-            See it on a live chart
+            <ChartIcon size={16} />See it on a live chart
           </button>
         ))}
+        {children}
       </div>
-    )
-  }
-  return (
-    <div className={`message ${role}`}>
-      {text}
     </div>
   )
 }
 
-function ConceptChips({ result }) {
-  const tags = conceptTags(result)
-  if (!tags.length) return null
+// AnimatePresence measures these two as they leave, so they pass their ref on.
+const Hero = forwardRef(function Hero({ started, done, onTeach, onMarket }, ref) {
   return (
-    <div className="trade-chips q-concepts" aria-label="Concepts tested">
-      {tags.map(tag => <span key={tag} className="trade-chip">{tag}</span>)}
-    </div>
-  )
-}
-
-function QuizOverlay({ quiz, onClose, onGraded }) {
-  const [answers, setAnswers] = useState({})
-  const [results, setResults] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [quizState, setQuizState] = useState(quiz)
-  const [, setRetrying] = useState(false)
-  const [notice, setNotice] = useState('')
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = previousOverflow }
-  }, [])
-
-  useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  function handleSelect(qId, option) {
-    if (results) return
-    setAnswers(prev => ({ ...prev, [qId]: option }))
-    setNotice('')
-  }
-
-  async function handleSubmit() {
-    if (submitting || results) return
-    const unanswered = quizState.questions.filter(q => !answers[q.id])
-    if (unanswered.length > 0) {
-      setNotice(`Please answer all questions before submitting. ${unanswered.length} still unanswered.`)
-      return
-    }
-    setSubmitting(true)
-    setNotice('')
-    try {
-      const data = await api('/api/quiz/submit', {
-        method: 'POST',
-        body: { quiz_id: quizState.quiz_id, answers },
-      })
-      setResults(data)
-      onGraded?.()
-    } catch (err) {
-      setNotice('Error: ' + err.message)
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  async function handleRetry() {
-    setRetrying(true)
-    setAnswers({})
-    setResults(null)
-    setSubmitting(false)
-    setNotice('')
-    try {
-      const data = await api('/api/quiz/generate', { method: 'POST', body: { count: 10 } })
-      setQuizState(data)
-    } catch (err) {
-      setNotice('Error: ' + err.message)
-    } finally {
-      setRetrying(false)
-    }
-  }
-
-  if (!quizState) return null
-
-  const answeredCount = quizState.questions.filter(q => answers[q.id]).length
-
-  return (
-    <div className="quiz-backdrop" onClick={onClose}>
-      <div className="quiz-overlay" role="dialog" aria-modal="true" aria-labelledby="quiz-title" onClick={e => e.stopPropagation()}>
-        <div className="quiz-header">
-          <h2 id="quiz-title">Knowledge Quiz</h2>
-          <span className="quiz-count">{results ? `${quizState.total_questions} questions` : `${answeredCount} of ${quizState.total_questions} answered`}</span>
-          <button className="quiz-close" onClick={onClose} aria-label="Close quiz"><CloseIcon /></button>
-        </div>
-
-        {results && (
-          <div className="quiz-score-bar">
-            <span className={`score-label ${results.percentage >= 60 ? 'pass' : 'fail'}`}>
-              Score: {results.score} ({results.percentage}%)
-            </span>
-            <button className="teach-btn quiz-retry-btn" onClick={handleRetry}>
-              Try a new quiz
-            </button>
-          </div>
-        )}
-
-        <div className="quiz-body">
-          {quizState.questions.map(q => {
-            const result = results?.results?.find(r => r.question_id === String(q.id))
-            const selected = answers[q.id]
-            return (
-              <div key={q.id} className={`quiz-question ${result ? 'reviewed' : ''}`}>
-                <p className="q-text">{q.id}. {q.question}</p>
-                <div className="q-options">
-                  {Object.entries(q.options).map(([key, val]) => {
-                    const isSelected = selected === key
-                    const isCorrect = result && result.correct_answer === key
-                    const isWrong = result && isSelected && result.user_answer === key && !result.is_correct
-                    let cls = 'q-option'
-                    if (isSelected && !result) cls += ' selected'
-                    if (result) {
-                      if (isCorrect) cls += ' correct'
-                      if (isWrong) cls += ' wrong'
-                    }
-                    return (
-                      <label key={key} className={cls}>
-                        <input
-                          className="q-radio"
-                          type="radio"
-                          name={`question-${q.id}`}
-                          value={key}
-                          checked={isSelected}
-                          disabled={Boolean(result)}
-                          onChange={() => handleSelect(q.id, key)}
-                        />
-                        <span className="q-checkbox" aria-hidden="true">
-                          {result
-                            ? (isCorrect ? '✓' : isWrong ? '✗' : '')
-                            : (isSelected ? '✓' : '')
-                          }
-                        </span>
-                        <span className="q-option-letter">{key}.</span>
-                        <span className="q-option-text">{val}</span>
-                      </label>
-                    )
-                  })}
-                </div>
-                {result && !result.is_correct && (
-                  <div className="q-feedback">
-                    <p><strong>Correct answer:</strong> {result.correct_answer}</p>
-                    <p><strong>Explanation:</strong> {result.explanation}</p>
-                    {result.source && (
-                      <p className="q-source">Source: {result.source}</p>
-                    )}
-                    <ConceptChips result={result} />
-                  </div>
-                )}
-                {result && result.is_correct && (
-                  <div className="q-feedback correct-feedback">
-                    <p className="q-source">Source: {result.source}</p>
-                    <ConceptChips result={result} />
-                  </div>
-                )}
-              </div>
-            )
-          })}
-        </div>
-
-        {notice && <p className="quiz-notice" role="alert">{notice}</p>}
-
-        <div className="quiz-footer">
-          {!results ? (
-            <button
-              className="teach-btn quiz-submit-btn"
-              onClick={handleSubmit}
-              disabled={submitting}
-            >
-              {submitting ? 'Submitting...' : 'Submit Answers'}
-            </button>
-          ) : (
-            <button className="teach-btn quiz-close-btn" onClick={onClose}>
-              Close
-            </button>
-          )}
+    <motion.section
+      ref={ref}
+      className="hero"
+      aria-labelledby="welcome-title"
+      exit={{ opacity: 0, y: -24, transition: { duration: 0.2, ease: EASE_OUT } }}
+    >
+      <div className="hero-copy">
+        <h2 id="welcome-title">Learn the market before you risk a rupee.</h2>
+        <p>I will walk you through how financial markets work one chapter at a time, quiz you on it, then let you practise with virtual money.</p>
+        <div className="hero-actions">
+          <button type="button" className="btn btn-primary btn-large" onClick={() => onTeach(started ? 'next' : 'start')} disabled={done}>
+            {started ? 'Continue learning' : 'Start teaching'}<ArrowRightIcon />
+          </button>
+          <button type="button" className="btn btn-large" onClick={onMarket}>Explore stock prices</button>
         </div>
       </div>
-    </div>
+      <CandleStudy />
+    </motion.section>
+  )
+})
+
+const Starters = forwardRef(function Starters({ onAsk }, ref) {
+  return (
+    <motion.section ref={ref} className="starters" aria-labelledby="starters-title" exit={{ opacity: 0, transition: { duration: 0.12 } }}>
+      <h3 id="starters-title">Or start with a question</h3>
+      <ul>
+        {STARTER_QUESTIONS.map(question => (
+          <li key={question}>
+            <button type="button" onClick={() => onAsk(question)}><span>{question}</span><ArrowRightIcon size={16} /></button>
+          </li>
+        ))}
+      </ul>
+    </motion.section>
+  )
+})
+
+function Notice({ tone, role, icon, onDismiss, children }) {
+  return (
+    <motion.div
+      layout="position"
+      className={`notice notice-${tone}`}
+      role={role}
+      initial={{ opacity: 0, y: 16, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.14 } }}
+      transition={{ type: 'spring', duration: 0.4, bounce: 0.2 }}
+    >
+      {icon}
+      <span>{children}</span>
+      <button type="button" className="icon-only" onClick={onDismiss} aria-label="Dismiss message"><CloseIcon size={16} /></button>
+    </motion.div>
   )
 }
 
@@ -265,7 +134,7 @@ function App({ username, signOut }) {
   const [notice, setNotice] = useState('')
   const [previousPos, setPreviousPos] = useState(null)
   const [signingOut, setSigningOut] = useState(false)
-  const endRef = useRef(null)
+  const logRef = useRef(null)
   const knownUnlocks = useRef(null)
   const inputRef = useRef(null)
 
@@ -318,15 +187,34 @@ function App({ username, signOut }) {
     refreshMastery()
   }, [refreshMastery])
 
+  // Fetch the heavy panels once the page has settled so they open without a wait.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      for (const load of [loadMarkdown, loadMastery, loadMarket, loadTrade]) load().catch(() => {})
+    }, 1200)
+    return () => clearTimeout(timer)
+  }, [])
+
+  // Ready to type on a computer. On a phone this would open the keyboard and hide the page.
+  useEffect(() => {
+    if (window.matchMedia('(hover: hover)').matches) inputRef.current?.focus({ preventScroll: true })
+  }, [])
+
   function closeReview() {
     setReviewOpen(false)
     refreshMastery()
   }
 
+  // A new answer is read from its first line, so bring its start into view, not its end.
   useEffect(() => {
+    const items = logRef.current.children
+    if (!items.length) return
+    const answered = messages.at(-1)?.role === 'bot' && !loading && !teachLoading
+    const asked = answered && messages.at(-2)?.role === 'user'
+    const target = items[asked ? messages.length - 2 : items.length - 1]
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    endRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' })
-  }, [messages, loading])
+    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: answered ? 'start' : 'end' })
+  }, [messages, loading, teachLoading])
 
   async function sendQuery(text) {
     const query = (typeof text === 'string' ? text : input).trim()
@@ -344,7 +232,6 @@ function App({ username, signOut }) {
       setMessages(prev => [...prev, { text: 'Error: ' + err.message, role: 'error' }])
     } finally {
       setLoading(false)
-      inputRef.current?.focus()
     }
   }
 
@@ -356,19 +243,12 @@ function App({ username, signOut }) {
     try {
       const endpoint = action === 'start' ? '/api/teach/start' : '/api/teach/next'
       const data = await api(endpoint, { method: 'POST' })
-
-      if (action === 'start') {
-        setMessages([{
-          text: `**Teaching Mode — Module ${data.module}, Chapter ${data.chapter}**\n\n${data.summary}`,
-          role: 'bot',
-        }])
-      } else {
-        setMessages(prev => [...prev, {
-          text: `**Module ${data.module}, Chapter ${data.chapter}**\n\n${data.summary}`,
-          role: 'bot',
-        }])
+      const message = {
+        text: `## Module ${data.module}, Chapter ${data.chapter}\n\n${data.summary}`,
+        role: 'bot',
+        chapter: true,
       }
-
+      setMessages(prev => (action === 'start' ? [message] : [...prev, message]))
       setCurrentPos({ module: data.module, chapter: data.chapter })
       setTeachDone(data.done)
       checkTradeUnlocks(true)
@@ -416,188 +296,131 @@ function App({ username, signOut }) {
     : llmConfig ? `Defaults: ${llmConfig.defaults.chat} / ${llmConfig.defaults.study}`
       : llmConfigError ? 'LLM settings unavailable' : 'Loading LLM settings...'
 
+  const busy = loading || teachLoading
+  const started = Boolean(currentPos || previousPos)
+  const empty = messages.length === 0 && !busy
+  const position = currentPos
+    ? `Module ${currentPos.module}, Chapter ${currentPos.chapter}${teachDone ? '. All done!' : ''}`
+    : previousPos ? `Last studied: Module ${previousPos.module}, Chapter ${previousPos.chapter}` : ''
+  const openPanel = quizData ? 'quiz' : reviewOpen ? 'review' : tradeOpen ? 'trade' : marketOpen ? 'market' : ''
+
   return (
-    <>
+    <div className="shell">
       <a className="skip-link" href="#query-input">Skip to message box</a>
-      <header>
-        <div className="brand">
-          <LogoMark />
-          <div className="brand-text">
-            <h1>Devraj Pant</h1>
-            <span className="subtitle">Your personal finance bro</span>
+      <Sidebar
+        username={username}
+        modelLabel={modelLabel}
+        modelTitle={llmConfigError || 'Saved selections expire; reopen settings to refresh.'}
+        position={position}
+        started={started}
+        done={teachDone}
+        teaching={teachLoading}
+        quizLoading={quizLoading}
+        reviewDue={reviewBadge(masterySummary)}
+        open={openPanel}
+        onTeach={handleTeach}
+        onQuiz={handleTakeQuiz}
+        onReview={() => setReviewOpen(true)}
+        onMarket={() => openChart(null)}
+        onTrade={() => setTradeOpen(true)}
+        onSettings={() => setLlmSettingsOpen(true)}
+        onSignOut={handleSignOut}
+        signingOut={signingOut}
+      />
+
+      <motion.main className={`stage${empty ? ' is-empty' : ''}`} layoutScroll>
+        <AnimatePresence mode="popLayout">
+          {empty && <Hero key="hero" started={started} done={teachDone} onTeach={handleTeach} onMarket={() => openChart(null)} />}
+        </AnimatePresence>
+
+        <div id="chat-container" aria-busy={busy}>
+          <div ref={logRef} role="log" aria-live="polite" aria-relevant="additions" className="message-log">
+            {messages.map((msg, i) => (
+              <Message key={i} text={msg.text} role={msg.role} onSeeChart={openChart}>
+                {msg.chapter && i === messages.length - 1 && !busy && (
+                  <>
+                    <button type="button" className="btn" onClick={handleTakeQuiz} disabled={quizLoading}>
+                      <QuizIcon size={16} />{quizLoading ? 'Preparing quiz...' : 'Quiz me'}
+                    </button>
+                    {!teachDone && (
+                      <button type="button" className="btn btn-primary" onClick={() => handleTeach('next')}>
+                        Next chapter<ArrowRightIcon size={16} />
+                      </button>
+                    )}
+                  </>
+                )}
+              </Message>
+            ))}
+            {busy && (
+              <div className="message loading" role="status">
+                <CandleLoader />{loading ? 'Thinking...' : 'Writing your chapter summary. This can take a minute.'}
+              </div>
+            )}
           </div>
         </div>
-        <span className="llm-badge" title={llmConfigError || 'Saved selections expire; reopen settings to refresh.'}>
-          {modelLabel}
-        </span>
-        <button className="teach-btn icon-btn" onClick={() => setLlmSettingsOpen(true)} aria-label="LLM settings">
-          <SettingsIcon /><span>LLM settings</span>
-        </button>
-        <div className="account">
-          <span className="account-name" title={`Signed in as ${username}`}>
-            <UserIcon size={16} />
-            <span className="account-name-text">{username}</span>
-          </span>
-          <button
-            type="button"
-            className="teach-btn icon-btn account-signout"
-            onClick={handleSignOut}
-            disabled={signingOut}
-            aria-label="Sign out"
-          >
-            <LogOutIcon /><span>Sign out</span>
-          </button>
-        </div>
-      </header>
 
-      <nav id="teach-bar" aria-label="Study tools">
-        <div className="tool-group" role="group" aria-label="Learn">
-          <button
-            className="teach-btn restart icon-btn"
-            onClick={() => handleTeach('start')}
-            disabled={teachLoading}
-          >
-            <BookIcon /><span>{currentPos ? 'Restart teaching' : 'Start teaching'}</span>
-          </button>
-          <button
-            className="teach-btn next icon-btn"
-            onClick={() => handleTeach('next')}
-            disabled={teachLoading || teachDone}
-          >
-            <span>{teachLoading ? 'Loading...' : 'Next chapter'}</span><ArrowRightIcon />
-          </button>
-        </div>
-        <div className="tool-group" role="group" aria-label="Practice and explore">
-          <button
-            className="teach-btn quiz-btn icon-btn"
-            onClick={handleTakeQuiz}
-            disabled={quizLoading}
-          >
-            <QuizIcon /><span>{quizLoading ? 'Generating...' : 'Take quiz'}</span>
-          </button>
-          <button
-            className="teach-btn review-btn icon-btn"
-            onClick={() => setReviewOpen(true)}
-            aria-label={reviewBadge(masterySummary) ? `Daily review, ${reviewBadge(masterySummary)} due` : 'Daily review'}
-          >
-            <ReviewIcon /><span>Daily review</span>
-            {reviewBadge(masterySummary) > 0 && (
-              <span className="review-badge" aria-hidden="true">{reviewBadge(masterySummary)}</span>
-            )}
-          </button>
-          <button className="teach-btn market-btn icon-btn" onClick={() => openChart(null)}>
-            <ChartIcon /><span>Stock prices</span>
-          </button>
-          <button className="teach-btn trade-open-btn icon-btn" onClick={() => setTradeOpen(true)}>
-            <TradeIcon /><span>Paper trade</span>
-          </button>
-        </div>
-        {currentPos && (
-          <span id="teach-pos">
-            Module {currentPos.module}, Chapter {currentPos.chapter}
-            {teachDone && ' — All done!'}
-          </span>
-        )}
-        {!currentPos && previousPos && (
-          <span id="teach-pos">
-            Last studied: Module {previousPos.module}, Chapter {previousPos.chapter}
-          </span>
-        )}
-      </nav>
+        <motion.div layout="position" transition={SETTLE} className="composer-dock">
+          <div className="notices">
+            <AnimatePresence>
+              {notice && <Notice key="error" tone="error" role="alert" onDismiss={() => setNotice('')}>{notice}</Notice>}
+              {unlockMessage && (
+                <Notice key="unlock" tone="unlock" role="status" icon={<UnlockIcon size={20} />} onDismiss={() => setUnlockMessage('')}>
+                  {unlockMessage}
+                </Notice>
+              )}
+            </AnimatePresence>
+          </div>
+          <div className="composer">
+            <label htmlFor="query-input" className="sr-only">Ask a question</label>
+            <input
+              ref={inputRef}
+              type="text"
+              id="query-input"
+              placeholder="Ask me about the markets"
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              autoComplete="off"
+            />
+            <button
+              type="button"
+              id="send-btn"
+              aria-label="Send message"
+              onClick={() => { sendQuery(); inputRef.current?.focus() }}
+              disabled={loading || !input.trim()}
+            >
+              <SendIcon />
+            </button>
+          </div>
+        </motion.div>
 
-      <main id="chat-container" aria-busy={loading}>
-        {messages.length === 0 && (
-          <section className="empty-state" aria-labelledby="welcome-title">
-            <LogoMark size={44} />
-            <h2 id="welcome-title">Devraj Pant, your personal finance bro</h2>
-            <p>I will walk you through how financial markets work one chapter at a time, then quiz you on it. Pick a place to start, or just ask me anything.</p>
-            <div className="starter-cards">
-              <button type="button" className="starter-card" onClick={() => handleTeach('start')} disabled={teachLoading}>
-                <BookIcon size={22} />
-                <strong>Start teaching</strong>
-                <span>Read chapter summaries in order.</span>
-              </button>
-              <button type="button" className="starter-card" onClick={handleTakeQuiz} disabled={quizLoading}>
-                <QuizIcon size={22} />
-                <strong>Take a quiz</strong>
-                <span>Check what you have studied.</span>
-              </button>
-              <button type="button" className="starter-card" onClick={() => openChart(null)}>
-                <ChartIcon size={22} />
-                <strong>Explore stock prices</strong>
-                <span>Live NSE and BSE charts.</span>
-              </button>
-            </div>
-            <p className="starter-label">Or try asking</p>
-            <div className="starter-chips">
-              {STARTER_QUESTIONS.map(question => (
-                <button key={question} type="button" className="chip" onClick={() => sendQuery(question)} disabled={loading}>
-                  {question}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-        <div role="log" aria-live="polite" aria-relevant="additions" className="message-log">
-          {messages.map((msg, i) => (
-            <Message key={i} text={msg.text} role={msg.role} onSeeChart={openChart} />
-          ))}
-          {loading && (
-            <div className="message bot loading" role="status">
-              Thinking<span className="loading-dots" aria-hidden="true"><i /><i /><i /></span>
-            </div>
-          )}
-        </div>
-        <div ref={endRef} />
-      </main>
+        <AnimatePresence mode="popLayout">
+          {empty && <Starters key="starters" onAsk={sendQuery} />}
+        </AnimatePresence>
+      </motion.main>
 
-      {notice && (
-        <div className="notice" role="alert">
-          <span>{notice}</span>
-          <button type="button" className="notice-close" onClick={() => setNotice('')} aria-label="Dismiss message"><CloseIcon size={16} /></button>
-        </div>
-      )}
-
-      {unlockMessage && (
-        <div className="notice notice-info" role="status">
-          <span>{unlockMessage}</span>
-          <button type="button" className="notice-close" onClick={() => setUnlockMessage('')} aria-label="Dismiss message"><CloseIcon size={16} /></button>
-        </div>
-      )}
-
-      <div id="input-area">
-        <label htmlFor="query-input" className="sr-only">Ask a question</label>
-        <input
-          ref={inputRef}
-          type="text"
-          id="query-input"
-          placeholder="Ask about financial markets, stocks, economics..."
-          value={input}
-          onChange={e => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          disabled={loading}
-          autoComplete="off"
-          autoFocus
-        />
-        <button id="send-btn" className="icon-btn" aria-label="Send message" onClick={() => sendQuery()} disabled={loading || !input.trim()}>
-          <span>Send</span><SendIcon />
-        </button>
-      </div>
-
-      {quizData && (
-        <QuizOverlay
-          quiz={quizData}
-          onClose={() => { setQuizData(null) }}
-          onGraded={refreshMastery}
-        />
-      )}
-      {llmSettingsOpen && (
-        <LLMSettings onClose={() => setLlmSettingsOpen(false)} onChange={setLlmConfig} />
-      )}
-      {reviewOpen && <MasteryPanel onClose={closeReview} onSummary={setMasterySummary} />}
-      {tradeOpen && <TradePanel onClose={() => setTradeOpen(false)} />}
-      {marketOpen && <MarketPanel key={marketKey} initialConfig={marketConfig} onClose={() => setMarketOpen(false)} />}
-    </>
+      <AnimatePresence>
+        {quizData && <QuizDialog key="quiz" quiz={quizData} onClose={() => setQuizData(null)} onGraded={refreshMastery} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {llmSettingsOpen && <LLMSettings key="llm" onClose={() => setLlmSettingsOpen(false)} onChange={setLlmConfig} />}
+      </AnimatePresence>
+      <Suspense fallback={null}>
+        <AnimatePresence>
+          {reviewOpen && <MasteryPanel key="review" onClose={closeReview} onSummary={setMasterySummary} />}
+        </AnimatePresence>
+      </Suspense>
+      <Suspense fallback={null}>
+        <AnimatePresence>
+          {tradeOpen && <TradePanel key="trade" onClose={() => setTradeOpen(false)} />}
+        </AnimatePresence>
+      </Suspense>
+      <Suspense fallback={null}>
+        <AnimatePresence>
+          {marketOpen && <MarketPanel key={marketKey} initialConfig={marketConfig} onClose={() => setMarketOpen(false)} />}
+        </AnimatePresence>
+      </Suspense>
+    </div>
   )
 }
 

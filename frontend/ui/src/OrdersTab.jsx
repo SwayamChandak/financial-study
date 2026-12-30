@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Skeleton } from './controls'
 import { inr, istDateTime, signedInr, pnlClass } from './format'
 import { trade } from './tradeApi'
 import { featureMap, orderTypeLabel, parseNumber, shortSymbol, sortOrders, wholeQuantity } from './tradeMath'
@@ -57,8 +58,8 @@ function EditRow({ order, onSaved, onDiscard }) {
           {hasLimit && <div className="trade-field"><label htmlFor={`${id}-limit`}>Limit price</label>
             <input id={`${id}-limit`} type="number" inputMode="decimal" min="0" step="0.05" value={limit} onChange={event => setLimit(event.target.value)} /></div>}
           <div className="trade-edit-actions">
-            <button type="submit" className="trade-btn trade-btn-primary" disabled={busy}>{busy ? 'Saving...' : 'Save changes'}</button>
-            <button type="button" className="trade-btn" onClick={onDiscard} disabled={busy}>Discard</button>
+            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving...' : 'Save changes'}</button>
+            <button type="button" className="btn" onClick={onDiscard} disabled={busy}>Discard</button>
           </div>
           {error && <p className="trade-error trade-edit-error" role="alert">{error}</p>}
         </form>
@@ -67,7 +68,7 @@ function EditRow({ order, onSaved, onDiscard }) {
   )
 }
 
-function OrderBook({ orders, onChanged }) {
+function OrderBook({ orders, fresh, onChanged }) {
   const [editing, setEditing] = useState(null)
   const [cancelling, setCancelling] = useState(null)
   const [error, setError] = useState('')
@@ -93,12 +94,12 @@ function OrderBook({ orders, onChanged }) {
       {orders.length === 0 ? <p className="trade-muted">No orders yet.</p> : (
         <Table label="Order book">
           <thead><tr>
-            <th>Placed (IST)</th><th>Symbol</th><th>Side</th><th>Type</th><th>Qty</th><th>Prices</th><th>Status</th><th>Filled at</th><th><span className="sr-only">Actions</span></th>
+            <th>Placed (IST)</th><th className="trade-symbol">Symbol</th><th>Side</th><th>Type</th><th>Qty</th><th className="trade-plan">Prices</th><th>Status</th><th>Filled at</th><th><span className="sr-only">Actions</span></th>
           </tr></thead>
           <tbody>{orders.flatMap(order => {
             const pending = order.status === 'PENDING'
             const rows = [(
-              <tr key={order.id}>
+              <tr key={order.id} className={fresh.has(order.id) ? 'is-new' : undefined}>
                 <td>{istDateTime(order.placed_at)}</td>
                 <td className="trade-symbol"><strong>{shortSymbol(order.symbol)}</strong></td>
                 <td><Badge kind={order.side === 'BUY' ? 'buy' : 'sell'}>{order.side}</Badge></td>
@@ -110,9 +111,9 @@ function OrderBook({ orders, onChanged }) {
                 <td className="trade-actions">
                   {pending && order.order_type !== 'MARKET' && (
                     <>
-                      <button type="button" className="trade-btn" onClick={() => setEditing(editing === order.id ? null : order.id)}
+                      <button type="button" className="btn" onClick={() => setEditing(editing === order.id ? null : order.id)}
                         aria-expanded={editing === order.id} aria-label={`Modify ${shortSymbol(order.symbol)} order`}>Modify</button>
-                      <button type="button" className="trade-btn trade-btn-danger" onClick={() => cancel(order)} disabled={cancelling !== null}
+                      <button type="button" className="btn btn-danger" onClick={() => cancel(order)} disabled={cancelling !== null}
                         aria-label={`Cancel ${shortSymbol(order.symbol)} order`}>{cancelling === order.id ? 'Cancelling...' : 'Cancel'}</button>
                     </>
                   )}
@@ -139,7 +140,7 @@ function TradeBook({ fills }) {
       {fills.length === 0 ? <p className="trade-muted">Executed trades appear here.</p> : (
         <Table label="Trade book">
           <thead><tr>
-            <th>Time (IST)</th><th>Symbol</th><th>Side</th><th>Product</th><th>Qty</th><th>Price</th><th>Realised P&L</th>
+            <th>Time (IST)</th><th className="trade-symbol">Symbol</th><th>Side</th><th>Product</th><th>Qty</th><th>Price</th><th>Realised P&L</th>
           </tr></thead>
           <tbody>{fills.map(fill => (
             <tr key={fill.id}>
@@ -162,12 +163,16 @@ export default function OrdersTab({ capabilities, version, onChanged }) {
   const feature = featureMap(capabilities).advanced_orders
   const unlocked = Boolean(feature?.unlocked)
   const [data, setData] = useState(null)
+  const known = useRef(null)
   const [error, setError] = useState('')
 
   const load = useCallback(async signal => {
     try {
       const [orders, fills] = await Promise.all([trade('/orders', { signal }), trade('/fills', { signal })])
-      setData({ orders: sortOrders(orders), fills })
+      // Mark orders that were not here last time, so a new one stands out when this tab opens.
+      const fresh = new Set(known.current ? orders.map(order => order.id).filter(id => !known.current.has(id)) : [])
+      known.current = new Set(orders.map(order => order.id))
+      setData({ orders: sortOrders(orders), fills, fresh })
       setError('')
     } catch (err) {
       if (err.name !== 'AbortError') setError(err.message)
@@ -196,10 +201,10 @@ export default function OrdersTab({ capabilities, version, onChanged }) {
   return (
     <>
       {error && <p className="trade-error" role="alert">{error}</p>}
-      {!data && !error && <p className="trade-muted" role="status">Loading orders...</p>}
+      {!data && !error && <Skeleton className="skeleton-rows" count={5} label="Loading orders..." />}
       {data && (
         <>
-          <OrderBook orders={data.orders} onChanged={changed} />
+          <OrderBook orders={data.orders} fresh={data.fresh} onChanged={changed} />
           <TradeBook fills={data.fills} />
         </>
       )}

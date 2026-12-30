@@ -1,11 +1,32 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { api, setUnauthorizedHandler } from './api'
 import { PASSWORD_HELP, USERNAME_HELP, credentialsProblem } from './authRules'
+import CandleStudy from './CandleStudy'
+import { CandleLoader, SwapLabel, Toggle } from './controls'
 import { EyeIcon, EyeOffIcon, LogoMark } from './icons'
+import { SETTLE } from './motion'
 
 const MODES = {
   login: { submit: 'Sign in', busy: 'Signing in...', path: '/api/auth/login', password: 'current-password' },
   register: { submit: 'Create account', busy: 'Creating account...', path: '/api/auth/register', password: 'new-password' },
+}
+
+function FieldHelp({ show, id, children }) {
+  return (
+    <AnimatePresence initial={false}>
+      {show && (
+        <motion.p
+          id={id}
+          className="auth-help"
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: 'auto', opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          transition={{ ...SETTLE, duration: 0.35 }}
+        >{children}</motion.p>
+      )}
+    </AnimatePresence>
+  )
 }
 
 function AuthForm({ expired, onAuthenticated }) {
@@ -23,7 +44,7 @@ function AuthForm({ expired, onAuthenticated }) {
   useEffect(() => { if (error) errorRef.current?.focus() }, [error])
 
   function chooseMode(next) {
-    if (busy || next === mode) return
+    if (busy) return
     setMode(next)
     setError('')
     setPassword('')
@@ -59,19 +80,13 @@ function AuthForm({ expired, onAuthenticated }) {
           <p className="auth-tagline">Your personal finance bro</p>
         </div>
 
-        <div className="auth-toggle" role="group" aria-label="Account options">
-          {Object.entries(MODES).map(([key, item]) => (
-            <button
-              key={key}
-              type="button"
-              className="auth-toggle-btn"
-              aria-pressed={mode === key}
-              onClick={() => chooseMode(key)}
-            >
-              {item.submit}
-            </button>
-          ))}
-        </div>
+        <Toggle
+          className="toggle-fill"
+          label="Account options"
+          options={Object.entries(MODES).map(([key, item]) => [key, item.submit])}
+          value={mode}
+          onChange={chooseMode}
+        />
 
         {expired && !error && (
           <p className="auth-notice" role="status">Your session ended. Sign in again to continue.</p>
@@ -95,7 +110,7 @@ function AuthForm({ expired, onAuthenticated }) {
               aria-describedby={mode === 'register' ? 'auth-username-help' : undefined}
               onChange={e => setUsername(e.target.value)}
             />
-            {mode === 'register' && <p id="auth-username-help" className="auth-help">{USERNAME_HELP}</p>}
+            <FieldHelp show={mode === 'register'} id="auth-username-help">{USERNAME_HELP}</FieldHelp>
           </div>
 
           <div className="auth-field">
@@ -114,7 +129,7 @@ function AuthForm({ expired, onAuthenticated }) {
               />
               <button
                 type="button"
-                className="auth-reveal"
+                className="icon-only auth-reveal"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword(shown => !shown)}
@@ -122,26 +137,30 @@ function AuthForm({ expired, onAuthenticated }) {
                 {showPassword ? <EyeOffIcon /> : <EyeIcon />}
               </button>
             </div>
-            {mode === 'register' && <p id="auth-password-help" className="auth-help">{PASSWORD_HELP}</p>}
+            <FieldHelp show={mode === 'register'} id="auth-password-help">{PASSWORD_HELP}</FieldHelp>
           </div>
 
           {error && <p ref={errorRef} className="auth-error" role="alert" tabIndex={-1}>{error}</p>}
 
-          <button type="submit" className="auth-submit" disabled={busy}>
-            {busy ? config.busy : config.submit}
+          <button type="submit" className="btn btn-primary btn-large" disabled={busy}>
+            <SwapLabel id={`${mode}-${busy}`}>{busy ? config.busy : config.submit}</SwapLabel>
           </button>
         </form>
       </section>
+      <div className="auth-aside">
+        <p className="auth-pitch">Learn the market before you risk a rupee.</p>
+        <CandleStudy />
+      </div>
     </main>
   )
 }
 
 function AuthLoading() {
   return (
-    <main className="auth-screen">
+    <main className="auth-screen auth-checking">
       <div className="auth-loading" role="status">
         <LogoMark size={44} />
-        <span>Loading Devraj Pant...</span>
+        <span><CandleLoader />Loading Devraj Pant...</span>
       </div>
     </main>
   )

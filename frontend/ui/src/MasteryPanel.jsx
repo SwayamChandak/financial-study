@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Loading, Skeleton, SwapLabel, Tabs } from './controls'
+import Dialog from './Dialog'
+import { CheckIcon } from './icons'
 import {
   accuracyPercent,
   formatAccuracy,
@@ -11,6 +14,7 @@ import {
   summaryCards,
 } from './mastery'
 import { getConcepts, getSummary, startReview, submitReview } from './masteryApi'
+import { ScoreRing } from './Rolling'
 
 const TABS = [
   { id: 'review', label: 'Review' },
@@ -30,14 +34,16 @@ function ConceptChip({ name, label, due }) {
 function ReviewResults({ results, onDone }) {
   return (
     <div className="mastery-results">
-      <p className="mastery-score" role="status">
-        <span className={`score-label ${results.percentage >= 60 ? 'pass' : 'fail'}`}>
-          Score: {results.score} ({results.percentage}%)
-        </span>
-      </p>
+      <div className="score-panel" role="status">
+        <ScoreRing percentage={results.percentage} passed={results.percentage >= 60} />
+        <div>
+          <p className="score-title">You scored {results.score}<span className="sr-only"> ({results.percentage}%)</span></p>
+          <p className="trade-muted">Each concept below shows when it comes back for review.</p>
+        </div>
+      </div>
       <ol className="mastery-result-list">
-        {results.results.map(item => (
-          <li key={item.question_id} className={`mastery-result ${item.is_correct ? 'is-correct' : 'is-wrong'}`}>
+        {results.results.map((item, index) => (
+          <li key={item.question_id} style={{ '--i': index }} className={`mastery-result ${item.is_correct ? 'is-correct' : 'is-wrong'}`}>
             <p className="q-text">{item.question}</p>
             <p className="mastery-verdict">
               {item.is_correct ? 'Correct' : `Incorrect. You chose ${item.user_answer || 'nothing'}; the answer is ${item.correct_answer}.`}
@@ -60,7 +66,7 @@ function ReviewResults({ results, onDone }) {
         ))}
       </ol>
       <div className="mastery-actions">
-        <button type="button" className="trade-btn trade-btn-primary" onClick={onDone}>Done</button>
+        <button type="button" className="btn btn-primary" onClick={onDone}>Done</button>
       </div>
     </div>
   )
@@ -70,6 +76,7 @@ function ReviewTab({ summary, summaryError, summaryLoading, onReloadSummary, onR
   const [phase, setPhase] = useState('intro')
   const [session, setSession] = useState(null)
   const [index, setIndex] = useState(0)
+  const [direction, setDirection] = useState(1)
   const [answers, setAnswers] = useState({})
   const [results, setResults] = useState(null)
   const [error, setError] = useState('')
@@ -84,6 +91,11 @@ function ReviewTab({ summary, summaryError, summaryLoading, onReloadSummary, onR
   useEffect(() => {
     if (phase === 'asking') heading.current?.focus()
   }, [phase, index])
+
+  function goTo(next) {
+    setDirection(Math.sign(next - index))
+    setIndex(next)
+  }
 
   async function start() {
     setPhase('starting')
@@ -134,10 +146,10 @@ function ReviewTab({ summary, summaryError, summaryLoading, onReloadSummary, onR
     return (
       <div className="mastery-question">
         <p className="trade-muted" role="status">Question {index + 1} of {questions.length}</p>
-        <div className="mastery-progress" aria-hidden="true">
-          <span style={{ width: `${((index + (selected ? 1 : 0)) / questions.length) * 100}%` }} />
+        <div className="progress-track" aria-hidden="true">
+          <span style={{ '--p': (index + (selected ? 1 : 0)) / questions.length }} />
         </div>
-        <fieldset className="mastery-fieldset" disabled={busy}>
+        <fieldset key={question.id} className="mastery-fieldset slide-in" style={{ '--dir': direction }} disabled={busy}>
           <legend ref={heading} tabIndex={-1} className="q-text">{question.question}</legend>
           <div className="q-options">
             {optionEntries(question.options).map(([key, value]) => (
@@ -150,8 +162,7 @@ function ReviewTab({ summary, summaryError, summaryLoading, onReloadSummary, onR
                   checked={selected === key}
                   onChange={() => setAnswers(prev => ({ ...prev, [question.id]: key }))}
                 />
-                <span className="q-checkbox" aria-hidden="true">{selected === key ? '✓' : ''}</span>
-                <span className="q-option-letter">{key}.</span>
+                <span className="q-key" aria-hidden="true">{selected === key ? <CheckIcon size={15} /> : key}</span>
                 <span className="q-option-text">{value}</span>
               </label>
             ))}
@@ -160,21 +171,21 @@ function ReviewTab({ summary, summaryError, summaryLoading, onReloadSummary, onR
         {error && <p className="trade-error" role="alert">{error}</p>}
         <div className="mastery-actions">
           {index > 0 && (
-            <button type="button" className="trade-btn" disabled={busy} onClick={() => setIndex(index - 1)}>Back</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => goTo(index - 1)}>Back</button>
           )}
           {last ? (
-            <button type="button" className="trade-btn trade-btn-primary" disabled={busy || Object.keys(answers).length < questions.length} onClick={submit}>
-              {busy ? 'Submitting...' : 'Submit answers'}
+            <button type="button" className="btn btn-primary" disabled={busy || Object.keys(answers).length < questions.length} onClick={submit}>
+              <SwapLabel id={busy}>{busy ? 'Submitting...' : 'Submit answers'}</SwapLabel>
             </button>
           ) : (
-            <button type="button" className="trade-btn trade-btn-primary" disabled={!selected} onClick={() => setIndex(index + 1)}>Next</button>
+            <button type="button" className="btn btn-primary" disabled={!selected} onClick={() => goTo(index + 1)}>Next</button>
           )}
         </div>
       </div>
     )
   }
 
-  if (summaryLoading && !summary) return <p className="trade-muted trade-loading" role="status">Loading your review...</p>
+  if (summaryLoading && !summary) return <Loading>Loading your review...</Loading>
 
   const failure = error || summaryError
   const size = summary?.review_size ?? 0
@@ -183,7 +194,7 @@ function ReviewTab({ summary, summaryError, summaryLoading, onReloadSummary, onR
       {failure && (
         <div className="trade-error-box" role="alert">
           <p className="trade-error">{failure}</p>
-          <button type="button" className="trade-btn" onClick={error ? start : onReloadSummary} disabled={phase === 'starting'}>
+          <button type="button" className="btn" onClick={error ? start : onReloadSummary} disabled={phase === 'starting'}>
             Try again
           </button>
         </div>
@@ -199,12 +210,12 @@ function ReviewTab({ summary, summaryError, summaryLoading, onReloadSummary, onR
             {size} {size === 1 ? 'question' : 'questions'} ready, about 5 minutes. Concepts you missed come back first.
           </p>
           <div className="mastery-actions">
-            <button type="button" className="trade-btn trade-btn-primary" onClick={start} disabled={phase === 'starting'}>
+            <button type="button" className="btn btn-primary" onClick={start} disabled={phase === 'starting'}>
               {phase === 'starting' ? 'Preparing questions...' : 'Start review'}
             </button>
           </div>
           {phase === 'starting' && (
-            <p className="trade-muted" role="status">New questions may take a moment to generate.</p>
+            <Loading>New questions may take a moment to generate.</Loading>
           )}
         </>
       )}
@@ -213,12 +224,12 @@ function ReviewTab({ summary, summaryError, summaryLoading, onReloadSummary, onR
 }
 
 function MasteryTab({ summary, concepts, error, loading, onRetry }) {
-  if (loading && !concepts) return <p className="trade-muted trade-loading" role="status">Loading your mastery...</p>
+  if (loading && !concepts) return <Skeleton className="skeleton-cards" count={4} label="Loading your mastery..." />
   if (error) {
     return (
       <div className="trade-error-box" role="alert">
         <p className="trade-error">{error}</p>
-        <button type="button" className="trade-btn" onClick={onRetry}>Try again</button>
+        <button type="button" className="btn" onClick={onRetry}>Try again</button>
       </div>
     )
   }
@@ -249,7 +260,7 @@ function MasteryTab({ summary, concepts, error, loading, onRetry }) {
                 </div>
                 <div className="mastery-meter">
                   <div className="trade-bar-track" role="img" aria-label={`Accuracy ${formatAccuracy(concept.accuracy)}`}>
-                    <span className="trade-bar" style={{ width: `${accuracyPercent(concept.accuracy)}%` }} />
+                    <span className="trade-bar" style={{ '--p': accuracyPercent(concept.accuracy) / 100 }} />
                   </div>
                   <span className="mastery-meter-value">{formatAccuracy(concept.accuracy)}</span>
                 </div>
@@ -268,7 +279,6 @@ function MasteryTab({ summary, concepts, error, loading, onRetry }) {
 }
 
 export default function MasteryPanel({ onClose, onSummary }) {
-  const dialog = useRef(null)
   const alive = useRef(true)
   const [tab, setTab] = useState('review')
   const [summary, setSummary] = useState(null)
@@ -308,23 +318,13 @@ export default function MasteryPanel({ onClose, onSummary }) {
 
   useEffect(() => {
     alive.current = true
-    dialog.current.showModal()
     loadSummary()
     return () => { alive.current = false }
   }, [loadSummary])
 
-  function selectTab(id, focus = false) {
+  function selectTab(id) {
     setTab(id)
     if (id === 'mastery') loadConcepts()
-    if (focus) document.getElementById(`mastery-tab-${id}`)?.focus()
-  }
-
-  function onTabKeyDown(event) {
-    const index = TABS.findIndex(item => item.id === tab)
-    const keys = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: TABS.length - 1 }
-    if (!(event.key in keys)) return
-    event.preventDefault()
-    selectTab(TABS[(keys[event.key] + TABS.length) % TABS.length].id, true)
   }
 
   function reviewed(next) {
@@ -334,31 +334,15 @@ export default function MasteryPanel({ onClose, onSummary }) {
   }
 
   return (
-    <dialog ref={dialog} className="trade-dialog mastery-dialog" aria-labelledby="mastery-title" onCancel={event => { event.preventDefault(); onClose() }}>
-      <div className="trade-header">
-        <div>
-          <p className="trade-eyebrow">Short reviews, timed to when you are about to forget.</p>
-          <h2 id="mastery-title">Daily review</h2>
-        </div>
-        <button className="trade-btn" type="button" onClick={onClose}>Close</button>
-      </div>
-
-      <div className="trade-tabs" role="tablist" aria-label="Review sections" onKeyDown={onTabKeyDown}>
-        {TABS.map(item => (
-          <button
-            key={item.id}
-            id={`mastery-tab-${item.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            aria-controls={`mastery-panel-${item.id}`}
-            tabIndex={tab === item.id ? 0 : -1}
-            onClick={() => selectTab(item.id)}
-          >{item.label}</button>
-        ))}
-      </div>
-
-      <div id="mastery-panel-review" role="tabpanel" aria-labelledby="mastery-tab-review" hidden={tab !== 'review'}>
+    <Dialog
+      className="mastery-dialog"
+      titleId="mastery-title"
+      title="Daily review"
+      subtitle="Short reviews, timed to when you are about to forget."
+      onClose={onClose}
+      header={<Tabs tabs={TABS} value={tab} onChange={selectTab} idPrefix="mastery" label="Review sections" />}
+    >
+      <div id="mastery-panel-review" role="tabpanel" aria-labelledby="mastery-tab-review" hidden={tab !== 'review'} className="slide-in" style={{ '--dir': -1 }}>
         <ReviewTab
           summary={summary}
           summaryError={summaryError}
@@ -368,11 +352,11 @@ export default function MasteryPanel({ onClose, onSummary }) {
           onDone={onClose}
         />
       </div>
-      <div id="mastery-panel-mastery" role="tabpanel" aria-labelledby="mastery-tab-mastery" hidden={tab !== 'mastery'}>
+      <div id="mastery-panel-mastery" role="tabpanel" aria-labelledby="mastery-tab-mastery" hidden={tab !== 'mastery'} className="slide-in" style={{ '--dir': 1 }}>
         {tab === 'mastery' && (
           <MasteryTab summary={summary} concepts={concepts} error={conceptsError} loading={conceptsLoading} onRetry={loadConcepts} />
         )}
       </div>
-    </dialog>
+    </Dialog>
   )
 }

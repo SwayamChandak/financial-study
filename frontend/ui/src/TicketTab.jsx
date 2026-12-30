@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
 import { inr, istDateTime, percent } from './format'
+import { motion } from 'motion/react'
+import { Skeleton, SwapLabel, Toggle } from './controls'
+import { CheckIcon } from './icons'
 import PriceChart from './PriceChart'
+import { RollingNumber, Rupees } from './Rolling'
 import SymbolSearch from './SymbolSearch'
 import { placeOrder, trade } from './tradeApi'
 import {
@@ -9,11 +13,12 @@ import {
   estimateOrderValue, featureMap, findOpenPosition, lockHint, marketBanner, orderHints, referencePrice,
   rewardToRisk, selectable, shortSymbol, submitLabel,
 } from './tradeMath'
+import { COLORS } from './theme'
 import { LockedPanel, Segmented } from './tradeUi'
 
 const RANGES = [['1mo', '1M'], ['6mo', '6M'], ['1y', '1Y']]
 const EMPTY_FORM = { side: 'BUY', orderType: 'MARKET', product: 'CNC', quantity: '', limitPrice: '', triggerPrice: '', stopLoss: '', target: '' }
-const LINE_COLORS = { limit: '#79b8ff', trigger: '#f5c518', stop: '#ff8585', target: '#61d39b' }
+const LINE_COLORS = { limit: COLORS.info, trigger: COLORS.brand, stop: COLORS.loss, target: COLORS.gain }
 
 function priceLinesFor(form) {
   const lines = []
@@ -42,13 +47,12 @@ function QuoteHeader({ selected, quote, quoteError, quoteLoading, onRefresh }) {
   return (
     <div className="trade-quote" aria-busy={quoteLoading}>
       <div>
-        <p className="trade-eyebrow">{selected.symbol}</p>
-        <h3>{quote?.name || selected.name}</h3>
-        {quote && <p className="trade-price">{inr(quote.price)}</p>}
+        <h3>{quote?.name || selected.name}<span className="market-symbol">{selected.symbol}</span></h3>
+        {quote && <p className="market-price"><Rupees value={quote.price} /></p>}
         {quote?.market_time && <p className="trade-muted">Last price: {istDateTime(quote.market_time)} IST</p>}
       </div>
-      <button type="button" className="trade-btn" onClick={onRefresh} disabled={quoteLoading}>{quoteLoading ? 'Refreshing...' : 'Refresh price'}</button>
-      {quoteLoading && !quote && <p className="trade-muted trade-quote-wide" role="status">Loading price...</p>}
+      <button type="button" className="btn" onClick={onRefresh} disabled={quoteLoading}>{quoteLoading ? 'Refreshing...' : 'Refresh price'}</button>
+      {quoteLoading && !quote && <Skeleton className="skeleton-price trade-quote-wide" label="Loading price..." />}
       {quoteError && <p className="trade-error trade-quote-wide" role="alert">{quoteError}</p>}
       {banner && <p className={`trade-banner trade-banner-${banner.tone}`} role="status">{banner.text}</p>}
     </div>
@@ -73,13 +77,9 @@ function TicketChart({ symbol, form }) {
 
   return (
     <section className="trade-chart" aria-label="Price chart">
-      <div className="market-toggle" role="group" aria-label="Chart time range">
-        {RANGES.map(([value, label]) => (
-          <button key={value} type="button" aria-pressed={range === value} onClick={() => setRange(value)}>{label}</button>
-        ))}
-      </div>
+      <Toggle label="Chart time range" options={RANGES} value={range} onChange={setRange} />
       {error && <p className="trade-error" role="alert">{error}</p>}
-      {!data && !error && <p className="trade-muted" role="status">Loading chart...</p>}
+      {!data && !error && <Skeleton className="skeleton-chart" label="Loading chart..." />}
       {data && (
         <PriceChart key={symbol} candles={data.candles} type="candlestick" range={range} overlay={null} priceLines={lines}
           label={`Candlestick chart of ${shortSymbol(symbol)}. Dashed lines mark the prices you have typed into the order form.`} />
@@ -92,12 +92,21 @@ function Result({ order }) {
   const verb = order.side === 'BUY' ? 'Bought' : 'Sold'
   const name = shortSymbol(order.symbol)
   return (
-    <div className="trade-result" role="status">
+    <motion.div
+      className={`trade-result trade-result-${order.status.toLowerCase()}`}
+      role="status"
+      initial={{ opacity: 0, y: 12, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: 'spring', duration: 0.45, bounce: 0.2 }}
+    >
+      {order.status === 'FILLED' && <span className="result-mark"><CheckIcon size={16} /></span>}
+      <div>
       {order.status === 'FILLED' && <p><strong>Filled.</strong> {verb} {order.quantity} {name} at {inr(order.filled_price)}.{order.after_hours && ' Filled after hours at the last close.'}</p>}
       {order.status === 'PENDING' && <p><strong>Pending.</strong> {order.side === 'BUY' ? 'Buy' : 'Sell'} {order.quantity} {name} order placed.{order.reserved > 0 && ` ${inr(order.reserved)} is reserved until it fills or you cancel it.`} It is checked against price history when you next open the app.</p>}
       {order.status === 'CANCELLED' && <p><strong>Cancelled.</strong> The order for {order.quantity} {name} was cancelled.</p>}
       {order.note && <p className="trade-muted">{order.note}</p>}
-    </div>
+      </div>
+    </motion.div>
   )
 }
 
@@ -193,7 +202,7 @@ export default function TicketTab({ capabilities, account, openPositions, onPlac
   return (
     <div className="trade-ticket">
       <aside className="trade-ticket-search" aria-label="Find a stock">
-        <SymbolSearch id="trade-search" onSelect={choose} />
+        <SymbolSearch id="trade-search" onSelect={choose} selected={selected?.symbol} />
       </aside>
       <div className="trade-ticket-main">
         {!selected ? (
@@ -231,20 +240,20 @@ export default function TicketTab({ capabilities, account, openPositions, onPlac
               </div>
               {plan && (
                 <p className="trade-rrr" role="status">
-                  Risk {inr(plan.risk)} · Reward {inr(plan.reward)} per share · Reward-to-risk <strong>{plan.ratio.toFixed(2)} : 1</strong>
+                  Risk {inr(plan.risk)} · Reward {inr(plan.reward)} per share · Reward-to-risk <strong><RollingNumber value={plan.ratio} /> : 1</strong>
                 </p>
               )}
               <dl className="trade-summary" aria-label="Order summary">
-                <div><dt>Estimated value</dt><dd>{value == null ? '—' : inr(value)}</dd></div>
-                <div><dt>Cash needed</dt><dd>{needed == null ? '—' : inr(needed)}{share != null && share > 0 && <small> ({percent(share, 1)} of available)</small>}</dd></div>
-                <div><dt>Available cash</dt><dd>{inr(account.available_cash)}</dd></div>
+                <div><dt>Estimated value</dt><dd><Rupees value={value} /></dd></div>
+                <div><dt>Cash needed</dt><dd><Rupees value={needed} />{share != null && share > 0 && <small> ({percent(share, 1)} of available)</small>}</dd></div>
+                <div><dt>Available cash</dt><dd><Rupees value={account.available_cash} /></dd></div>
               </dl>
               {hints.length > 0 && <ul className="trade-hints" aria-label="Order tips">{hints.map(hint => <li key={hint}>{hint}</li>)}</ul>}
               {error && <p className="trade-error" role="alert">{error}</p>}
               {result && <Result order={result} />}
               <div className="trade-submit-row">
-                <button type="submit" className={`trade-btn trade-btn-primary trade-submit-${form.side.toLowerCase()}`} disabled={sending || Boolean(problem)}>
-                  {sending ? 'Placing order...' : submitLabel({ side: form.side, quantity: form.quantity, symbol })}
+                <button type="submit" className={`btn btn-primary btn-large trade-submit-${form.side.toLowerCase()}`} disabled={sending || Boolean(problem)}>
+                  <SwapLabel id={`${form.side}-${sending}`}>{sending ? 'Placing order...' : submitLabel({ side: form.side, quantity: form.quantity, symbol })}</SwapLabel>
                 </button>
                 {problem && <p className="trade-muted" id="trade-problem">{problem}</p>}
               </div>

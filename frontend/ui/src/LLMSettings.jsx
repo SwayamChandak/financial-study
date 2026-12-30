@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from './api'
+import { Loading } from './controls'
+import Dialog from './Dialog'
 
 export function llmRequest(path, options = {}) {
   return api(`/api/llm/${path}`, options)
 }
 
 export default function LLMSettings({ onClose, onChange }) {
-  const dialog = useRef(null)
   const [providers, setProviders] = useState([])
   const [saved, setSaved] = useState(null)
   const [form, setForm] = useState({ provider: 'ollama', model: 'llama3.2' })
@@ -16,7 +17,6 @@ export default function LLMSettings({ onClose, onChange }) {
   const [status, setStatus] = useState('')
 
   useEffect(() => {
-    dialog.current.showModal()
     let active = true
     Promise.all([llmRequest('providers'), llmRequest('config')])
       .then(([metadata, config]) => {
@@ -101,19 +101,14 @@ export default function LLMSettings({ onClose, onChange }) {
   }
 
   return (
-    <dialog
-      ref={dialog}
+    <Dialog
       className="llm-settings"
-      aria-labelledby="llm-title"
-      onCancel={e => { e.preventDefault(); onClose() }}
+      titleId="llm-title"
+      title="LLM settings"
+      subtitle="One selection for chat, quizzes and study. Clear it to use environment defaults."
+      closeLabel="Close LLM settings"
+      onClose={onClose}
     >
-      <div className="llm-heading">
-        <h2 id="llm-title">LLM settings</h2>
-        <button type="button" className="teach-btn" onClick={onClose} aria-label="Close LLM settings">
-          Close
-        </button>
-      </div>
-      <p>One selection for chat, quizzes and study. Clear it to use environment defaults.</p>
       <form onSubmit={e => { e.preventDefault(); act('save') }}>
         <fieldset disabled={busy || !spec}>
           <label>
@@ -175,18 +170,18 @@ export default function LLMSettings({ onClose, onChange }) {
             </label>
           )}
           <div className="llm-actions">
-            <button type="submit" className="teach-btn">Save</button>
-            <button type="button" className="teach-btn" onClick={() => act('test')}>Test connection</button>
+            <button type="submit" className="btn btn-primary">Save</button>
+            <button type="button" className="btn" onClick={() => act('test')}>Test connection</button>
           </div>
         </fieldset>
-        <button type="button" className="teach-btn" disabled={busy} onClick={() => act('clear')}>
+        <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => act('clear')}>
           Clear saved selection
         </button>
       </form>
-      {busy && <p role="status">Working...</p>}
+      {busy && <Loading>Working...</Loading>}
       {error && <p className="llm-error" role="alert">{error}</p>}
-      {status && <p role="status">{status}</p>}
+      {status && <p className="trade-success" role="status">{status}</p>}
       <p className="llm-note">Keys are encrypted in Redis, never stored in browser storage. Test sends a short prompt to the selected provider and may incur a charge. Custom providers must already be installed on the server. Study progress and chat history are still shared.</p>
-    </dialog>
+    </Dialog>
   )
 }

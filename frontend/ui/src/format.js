@@ -43,6 +43,12 @@ export function pnlClass(value) {
   return value > 0 ? 'trade-gain' : 'trade-loss'
 }
 
+/** Percentage move from the first candle's open to the latest price. */
+export function rangeChange(candles, price) {
+  const start = candles?.[0]?.open
+  return finite(price) && finite(start) && start > 0 ? ((price - start) / start) * 100 : null
+}
+
 export function duration(seconds) {
   if (!finite(seconds) || seconds < 0) return '—'
   const total = Math.floor(seconds)
